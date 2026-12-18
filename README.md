@@ -67,19 +67,29 @@ linhas acopladas:
 1. impedâncias e permissividades dos modos par e ímpar: Kirschning & Jansen
    (microstrip) e Cohn (stripline), com correção de espessura do cobre;
 2. L, Lm, C, Cm exatos a partir dos modos;
-3. tensão na vítima calculada exatamente (linha sem perdas, todas as
-   reflexões), para qualquer impedância de driver e receptor (casado, aberto,
-   ohms), além das estimativas clássicas Kb e Kf.
+3. tensão na vítima com qualquer impedância de driver e receptor (casado,
+   aberto, ohms), além das estimativas clássicas Kb e Kf;
+4. com perdas e dispersão (padrão): dispersão de Kirschning & Jansen, Dk/Df
+   causais (Djordjevic-Sarkar, a partir de Er e tanδ a 1 GHz), cobre com DC,
+   efeito pelicular por modo (regra de Wheeler), indutância interna e
+   rugosidade (Hammerstad); cada modo vira uma linha com perdas resolvida no
+   domínio da frequência e volta ao tempo por FFT. Mostra também o tempo de
+   subida que chega na ponta distante.
 
-Conferência:
+Conferência (todas gravadas em `tests/test_crosstalk.py`):
 
-| Contra | Resultado |
-|---|---|
-| Solver de campo 2D atlc (diferenças finitas), 100 geometrias | Kb dentro de ~7 % com acoplamento forte (S/h ≤ 0,8); em pares afastados o erro absoluto do Kb é < 0,005 |
-| ngspice (linhas acopladas discretizadas) | NEXT dentro de 1,5 %, FEXT dentro de 4 %, inclusive com driver de 25 Ω e receptor aberto |
+| Peça | Contra | Resultado |
+|---|---|---|
+| Modos par/ímpar | solver de campo 2D atlc, 100 geometrias | Kb dentro de ~7 % com acoplamento forte (S/h ≤ 0,8); erro absoluto < 0,005 nos pares afastados |
+| Tempo, sem perdas | ngspice (linhas acopladas discretizadas) | NEXT ≤ 1,5 %, FEXT ≤ 4 %, inclusive driver 25 Ω e receptor aberto |
+| Dispersão | qucsator (Qucs) | idêntica (10⁻⁶) com a mesma fórmula; o Qucs tem um erro de digitação no termo p1 (o artigo e o KiCad usam a forma do Titan) |
+| Perda no dielétrico | qucsator | ~1 % até 5 GHz |
+| Perda no cobre | Pozar (stripline) e Pucel-Massé-Hartwig (microstrip) | ≤ 5 % e ~6 % (o modelo de Hammerstad do Qucs dá 10–20 % a mais) |
+| Tempo, com perdas e reflexões | ngspice com R e G | NEXT ≤ 1,5 %, FEXT ≤ 4 % |
 
-Fora da faixa validada (trilha muito estreita com cobre muito grosso, T/W > 0,25)
-o erro em Z pode passar de 10 %. Perdas e dispersão em frequência não entram.
+Limites: trilha muito estreita com cobre muito grosso (T/W > 0,25) pode errar
+mais de 10 % em Z; as fórmulas de dispersão valem até f·h ≈ 25 GHz·mm;
+retorno de corrente por plano ideal (sem ressonância de plano nem vias).
 
 ## Como o código é organizado
 

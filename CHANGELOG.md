@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0 (2026-12-18)
+
+- Crosstalk com perdas e dispersão (`crosstalk.crosstalk_lossy`, padrão na
+  página): dispersão de Kirschning & Jansen para microstrip acoplada, Dk/Df
+  causais (Djordjevic-Sarkar), perdas no cobre por modo (Wheeler: DC, efeito
+  pelicular, indutância interna, rugosidade de Hammerstad) e no dielétrico,
+  resolvido no domínio da frequência e por FFT, com driver/receptor reais.
+- `crosstalk.coupled_sparams`: parâmetros S do par (passagem, NEXT, FEXT).
+- Conferido contra qucsator, Pozar, Pucel e ngspice (testes).
+
 ## 1.2.0 (2026-12-18)
 
 - Crosstalk novo (`titan_pcb.crosstalk`, página "Crosstalk (NEXT / FEXT)"):

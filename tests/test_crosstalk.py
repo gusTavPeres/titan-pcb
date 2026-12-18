@@ -161,3 +161,146 @@ def test_first_order_estimates_and_physics():
         X.crosstalk("coplanar", 6, 4, 10)
     with pytest.raises(ValueError):
         X.crosstalk("microstrip", 6, 0, 10)
+
+
+# ------------------------------------------------ com perdas e dispersão
+def test_lossy_engine_reduces_to_exact_lossless():
+    cases = [
+        ("microstrip", 6, 4, 10, 1.4, 4.6, 2000, 0.5, 1.0),
+        ("microstrip", 6, 6, 5, 2.1, 4.6, 2000, 0.5, 3.3, 25, 1e12),
+        ("stripline", 6, 6, 12, 0.7, 4.6, 3000, 0.3, 1.0, 10, 1e12),
+        ("microstrip", 6, 4, 10, 1.4, 4.6, 3000, 0.1, 1.0),
+    ]
+    for args in cases:
+        r = X.crosstalk_lossy(*args, tand=0, rho_ohm_m=0, dispersion=False)
+        assert r["next_v"] == pytest.approx(r["lossless_next_v"], rel=0.02), args
+        assert r["fext_v"] == pytest.approx(r["lossless_fext_v"], rel=0.02, abs=2e-4), args
+
+
+def test_djordjevic_sarkar_dielectric():
+    assert X.dielectric(4.6, 0.02, 1e9, 1e9) == pytest.approx((4.6, 0.02))
+    dk = [X.dielectric(4.6, 0.02, f)[0] for f in (1e6, 1e8, 1e9, 1e10, 1e11)]
+    assert dk == sorted(dk, reverse=True)  # Dk cai com a frequência (causal)
+    assert X.dielectric(4.6, 0.0, 1e10) == (4.6, 0.0)
+
+
+# qucsator_rf (Qucs) MCOUPLED, Kirschning/Kirschning, portas de 50 Ω: (f GHz, S21, S31, S41).
+# Até 2 GHz a diferença do p1 (o Qucs tem 0.27488*(...) onde o artigo e o KiCad têm
+# 0.27488+(...)·u) é desprezível; com tanδ o nosso Dk(f) causal difere do Er fixo do Qucs.
+QUCS_DISP = [
+    (0.5, complex(0.483873, -0.750291), complex(-0.123325, 0.031046), complex(0.208483, 0.088795)),
+    (1.0, complex(-0.225044, -0.848407), complex(-0.001411, 0.109930), complex(0.217075, -0.072909)),
+    (1.5, complex(-0.925400, -0.343049), complex(-0.024404, 0.083711), complex(0.006351, -0.049154)),
+    (2.0, complex(-0.699659, 0.565057), complex(0.187553, 0.111194), complex(0.192217, 0.122966)),
+]
+QUCS_DIEL = [
+    (0.5, complex(0.481022, -0.744228), complex(-0.121747, 0.031212), complex(0.207147, 0.087430)),
+    (1.0, complex(-0.222911, -0.835845), complex(-0.002458, 0.108392), complex(0.214453, -0.070899)),
+    (1.5, complex(-0.899867, -0.332006), complex(-0.019033, 0.084893), complex(0.014583, -0.045156)),
+    (2.0, complex(-0.681071, 0.544361), complex(0.179810, 0.104399), complex(0.187793, 0.114604)),
+]
+
+
+@pytest.mark.parametrize("refs,tand,tol", [(QUCS_DISP, 0.0, 0.002), (QUCS_DIEL, 0.02, 0.015)])
+def test_sparams_vs_qucsator(refs, tand, tol):
+    ours = X.coupled_sparams("microstrip", 6, 4, 10, 0.0, 4.6, 2000, [r[0] for r in refs], tand=tand, rho_ohm_m=0)
+    for o, (_, s21, s31, s41) in zip(ours, refs):
+        assert abs(o["s21"] - s21) < tol and abs(o["s31"] - s31) < tol and abs(o["s41"] - s41) < tol
+
+
+def _alpha_c_db_per_in(kind, w, h, t, er, f):
+    """Perda no condutor da linha isolada pela regra de Wheeler do módulo."""
+    from math import pi, sqrt
+    rs = sqrt(pi * f * X._MU0 * 1.72e-8)
+    dz, _ = X._wheeler_dz_dn(kind, w, 1e4, h, t)
+    f_ = X.coupled_microstrip if kind == "microstrip" else X.coupled_stripline
+    z = f_(w, 1e4, h, t, er)["z_even"]
+    return rs / X._ETA0 * dz / (2 * z) * 8.686 * 0.0254
+
+
+@pytest.mark.parametrize("w,b,t,er", [(8, 20, 1.4, 4.6), (4, 20, 0.7, 4.6), (14, 30, 1.4, 3.5)])
+def test_conductor_loss_stripline_vs_pozar(w, b, t, er):
+    from math import log, pi, sqrt
+    f = 1e9
+    rs = sqrt(pi * f * X._MU0 * 1.72e-8)
+    z = X.coupled_stripline(w, 1e4, b, t, er)["z_even"]
+    W, B, T = (x * 25.4e-6 for x in (w, b, t))
+    if sqrt(er) * z < 120:  # Pozar, Microwave Engineering, eq. de αc da stripline
+        a = 2.7e-3 * rs * er * z / (30 * pi * (B - T)) * (1 + 2 * W / (B - T) + (B + T) / (B - T) * log((2 * B - T) / T) / pi)
+    else:
+        a = 0.16 * rs / (z * B) * (1 + B / (0.5 * W + 0.7 * T) * (0.5 + 0.414 * T / W + log(4 * pi * W / T) / (2 * pi)))
+    assert _alpha_c_db_per_in("stripline", w, b, t, er, f) == pytest.approx(a * 8.686 / 39.37, rel=0.06)
+
+
+@pytest.mark.parametrize("w,h,t,er", [(10, 10, 1.4, 4.6), (5, 5, 0.7, 3.5), (20, 10, 1.4, 4.6), (6, 10, 0.7, 4.6)])
+def test_conductor_loss_microstrip_vs_pucel(w, h, t, er):
+    """Pucel, Massé & Hartwig (forma de Gupta); o Qucs (Hammerstad) dá 10–20 % a mais."""
+    from math import log, pi, sqrt
+    f = 1e9
+    rs = sqrt(pi * f * X._MU0 * 1.72e-8)
+    dw = t / pi * (1 + log(2 * h / t)) if w / h >= 1 / (2 * pi) else t / pi * (1 + log(4 * pi * w / t))
+    we = w + dw
+    big = h if w / h >= 1 / (2 * pi) else 2 * pi * w
+    a_ = 1 + h / we * (1 + log(2 * big / t) / pi)
+    m = X.coupled_microstrip(w, 1e4, h, t, er)
+    z, ee = m["z_even"], m["er_even"]
+    if w / h <= 1:
+        a = 1.38 * a_ * rs / (h * z) * (32 - (we / h) ** 2) / (32 + (we / h) ** 2)
+    else:
+        a = 6.1e-5 * a_ * rs * z * ee / h * (we / h + 0.667 * (we / h) / (we / h + 1.444))
+    assert _alpha_c_db_per_in("microstrip", w, h, t, er, f) == pytest.approx(a * 1000, rel=0.08)
+
+
+def _engine_const_rlgc(args, rs, rl, R, G):
+    """Motor no tempo do módulo com R e G constantes (para comparar com o SPICE)."""
+    import cmath
+    r = X.crosstalk(*args)
+    L, Lm = r["l_nh_in"] * 1e-9 / 0.0254, r["lm_nh_in"] * 1e-9 / 0.0254
+    C, Cm = r["c_pf_in"] * 1e-12 / 0.0254, r["cm_pf_in"] * 1e-12 / 0.0254
+    ell = args[6] * 25.4e-6
+    modes = [(L + Lm, C - Cm), (L - Lm, C + Cm)]
+
+    def abcd(f, mode):
+        if f == 0:
+            return 1.0, R * ell, G * ell, 1.0
+        lm, cm = modes[mode]
+        zs, ys = R + 2j * cmath.pi * f * lm, G + 2j * cmath.pi * f * cm
+        g, zc = cmath.sqrt(zs * ys), cmath.sqrt(zs / ys)
+        return cmath.cosh(g * ell), zc * cmath.sinh(g * ell), cmath.sinh(g * ell) / zc, cmath.cosh(g * ell)
+
+    z0 = r["z0"]
+    rs, rl = (z0 if rs is None else rs), (z0 if rl is None else rl)
+    tr, td = args[7] * 1e-9, r["td_ns"] * 1e-9
+    t_win, f_max = max(64 * td, 24 * tr, 2e-9), 20 / tr
+    n = 1
+    while n < 2 * f_max * t_win:
+        n *= 2
+    near, far, _, dt = X._step_response(abcd, rs, 0 if rl >= 1e9 else 1 / rl, args[8] * (rs + z0) / z0, tr, n,
+                                        1 / t_win, f_max)
+    stop = int(min(n, (40 * td + 6 * tr) / dt))
+    return max(near[:stop], key=abs), max(far[:stop], key=abs)
+
+
+# ngspice, escada RLGC acoplada (R em série e G para a terra por trilha, constantes)
+SPICE_LOSSY = [
+    (("microstrip", 6, 4, 10, 1.4, 4.6, 4000, 0.5, 1.0), None, None, 300.0, 0.0, 0.15610, -0.05501),
+    (("microstrip", 6, 4, 10, 1.4, 4.6, 4000, 0.5, 1.0), None, None, 300.0, 0.02, 0.15201, -0.05253),
+    (("microstrip", 6, 6, 5, 2.1, 4.6, 3000, 0.3, 3.3), 25, 1e9, 500.0, 0.01, 0.13750, 0.37045),
+    (("stripline", 6, 6, 12, 0.7, 4.6, 4000, 0.3, 1.0), 10, 1e9, 400.0, 0.0, 0.01236, 0.05774),
+]
+
+
+@pytest.mark.parametrize("args,rs,rl,R,G,next_ref,fext_ref", SPICE_LOSSY)
+def test_lossy_time_engine_vs_spice(args, rs, rl, R, G, next_ref, fext_ref):
+    n, f = _engine_const_rlgc(args, rs, rl, R, G)
+    assert n == pytest.approx(next_ref, rel=0.015)
+    assert f == pytest.approx(fext_ref, rel=0.04)
+
+
+def test_losses_physics():
+    base = dict(t=1.4, er=4.6, length_mil=10000, risetime_ns=0.05, voltage_v=1.0)
+    lossy = X.crosstalk_lossy("microstrip", 6, 4, 10, **base)
+    assert abs(lossy["fext_v"]) < abs(lossy["lossless_fext_v"])  # perdas suavizam a borda → FEXT menor
+    assert lossy["far_risetime_ns"] > 0.04 * 4  # 50 ps chegam bem mais lentos em 10"
+    rough = X.crosstalk_lossy("microstrip", 6, 4, 10, roughness_um=2.0, **base)
+    assert rough["far_risetime_ns"] > lossy["far_risetime_ns"]  # rugosidade = mais perda

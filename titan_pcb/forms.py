@@ -162,14 +162,25 @@ def _ohms_or_matched(text: str, label: str) -> float | None:
 def _crosstalk(v, o):
     stripline = v["tipo"] == "stripline"
     t = oz_to_mil(o.base_copper_oz) if stripline else o.total_copper_mil  # interna sem plating
-    r = crosstalk.crosstalk(
-        v["tipo"], v["w"], v["s"], v["h"], t, o.substrate_er, v["l"], v["tr"], v["v"],
-        _ohms_or_matched(v["rs"], "Driver"), _ohms_or_matched(v["rl"], "Receptor"),
-    )
+    args = (v["tipo"], v["w"], v["s"], v["h"], t, o.substrate_er, v["l"], v["tr"], v["v"],
+            _ohms_or_matched(v["rs"], "Driver"), _ohms_or_matched(v["rl"], "Receptor"))
+    r = crosstalk.crosstalk(*args)
     pct = lambda x: f"{x:+.4f} V  ({100 * x / v['v']:+.2f} %)"  # noqa: E731
-    return [
-        ("NEXT (ponta próxima da vítima)", pct(r["next_v"])),
-        ("FEXT (ponta distante da vítima)", pct(r["fext_v"]) + ("  (stripline: ~0)" if stripline else "")),
+    if v["perdas"] == "sim":
+        if not 0 <= v["tand"] < 1 or v["rug"] < 0:
+            raise ValueError("tanδ deve estar entre 0 e 1 e a rugosidade ≥ 0")
+        x = crosstalk.crosstalk_lossy(*args, tand=v["tand"], roughness_um=v["rug"])
+        rows = [
+            ("NEXT com perdas", pct(x["next_v"]) + f"   (sem perdas {r['next_v']:+.4f})"),
+            ("FEXT com perdas", pct(x["fext_v"]) + f"   (sem perdas {r['fext_v']:+.4f})"),
+            ("Subida que chega na ponta distante", f"{x['far_risetime_ns'] * 1000:.0f} ps (10–90 %)"),
+        ]
+    else:
+        rows = [
+            ("NEXT (ponta próxima da vítima)", pct(r["next_v"])),
+            ("FEXT (ponta distante da vítima)", pct(r["fext_v"]) + ("  (stripline: ~0)" if stripline else "")),
+        ]
+    return rows + [
         ("", ""),
         ("Kb (NEXT saturado, casado)", f"{r['kb']:.4f}"),
         ("Kf (FEXT, casado)", f"{r['kf']:+.4f}"),
@@ -530,10 +541,14 @@ TABS = [
                                  ("tr", "Tempo de subida da agressora (ns)", 0.5),
                                  ("v", "Amplitude do sinal na agressora (V)", 3.3),
                                  ("rs", "Driver (Ω, Z0 = casado)", "Z0"),
-                                 ("rl", "Receptor (Ω, Z0 = casado, ou aberto)", "Z0")],
+                                 ("rl", "Receptor (Ω, Z0 = casado, ou aberto)", "Z0"),
+                                 ("perdas", "Perdas e dispersão", "sim", ["sim", "não"]),
+                                 ("tand", "tanδ (Df) do dielétrico a 1 GHz", 0.02),
+                                 ("rug", "Rugosidade do cobre (µm rms)", 0.5)],
      _crosstalk, "Duas trilhas paralelas, driver e receptor iguais nas duas. Modos par/ímpar por Kirschning & "
-     "Jansen (microstrip) e Cohn (stripline, trilhas centradas); picos exatos da linha sem perdas, com "
-     "todas as reflexões. Conferido contra solver de campo (atlc) e simulação SPICE. Er e cobre vêm das opções."),
+     "Jansen (microstrip) e Cohn (stripline, trilhas centradas), com todas as reflexões. Com perdas: dispersão "
+     "de K&J, Dk/Df causais (Djordjevic-Sarkar, Er das opções a 1 GHz), cobre com efeito pelicular e "
+     "rugosidade, resolvido por FFT. Conferido contra atlc, qucsator e SPICE. Er e cobre vêm das opções."),
     ("Banda / compr. máx.", [("im", "Entrada", "tempo de subida", ["tempo de subida", "frequência"]),
                              ("tr", "Tempo de subida (ns)", 1.0), ("f", "Frequência (MHz)", 100.0),
                              ("sr", "Fator de Sr", "0.25", [show_default(x) for x in bandwidth.SR_FACTORS]),
