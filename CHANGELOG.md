@@ -1,0 +1,19 @@
+# Changelog
+
+## 1.0.0 (2026-12-18)
+
+- Instaladores para Windows (.msi), Linux (.deb, Flatpak) e Android (.apk), app em Toga;
+  aviso de versão nova dentro do app.
+- Todas as calculadoras do Saturn V8.48: impedância de 6 tipos de linha, par
+  diferencial + NEXT, crosstalk, Conductor Properties (IPC-2152 com/sem
+  modificadores, IPC-2221), Via Properties e vias diferenciais/stub, padstack
+  (BGA, condutor entre pads, canto a canto), dissipador, atenuadores com
+  Zin ≠ Zout, conversões completas, banda por frequência.
+- Interface Tkinter leve (`titan-pcb-gui`) para quem instala via pip.
+- Conductor Impedance (microstrip) com Zo/Lo/Co/Tpd idênticos ao Saturn V8.48.
+- Minimum Conductor Spacing acima de 500 V pela regra por volt da IPC-2221.
+- Planar Inductors corrigido para largura ≠ espaçamento.
+
+## 0.1.0
+
+- Reimplementação inicial das calculadoras em Python.

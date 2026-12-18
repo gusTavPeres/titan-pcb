@@ -1,0 +1,15 @@
+[
+  {"ball_mm": 0.75, "land_mm": 0.55, "land_max_mm": 0.60, "land_min_mm": 0.50},
+  {"ball_mm": 0.65, "land_mm": 0.50, "land_max_mm": 0.55, "land_min_mm": 0.45},
+  {"ball_mm": 0.60, "land_mm": 0.45, "land_max_mm": 0.50, "land_min_mm": 0.40},
+  {"ball_mm": 0.55, "land_mm": 0.40, "land_max_mm": 0.45, "land_min_mm": 0.35},
+  {"ball_mm": 0.50, "land_mm": 0.40, "land_max_mm": 0.45, "land_min_mm": 0.35},
+  {"ball_mm": 0.45, "land_mm": 0.35, "land_max_mm": 0.40, "land_min_mm": 0.30},
+  {"ball_mm": 0.40, "land_mm": 0.30, "land_max_mm": 0.35, "land_min_mm": 0.25},
+  {"ball_mm": 0.35, "land_mm": 0.30, "land_max_mm": 0.35, "land_min_mm": 0.25},
+  {"ball_mm": 0.30, "land_mm": 0.25, "land_max_mm": 0.25, "land_min_mm": 0.20},
+  {"ball_mm": 0.25, "land_mm": 0.20, "land_max_mm": 0.20, "land_min_mm": 0.17},
+  {"ball_mm": 0.20, "land_mm": 0.17, "land_max_mm": 0.20, "land_min_mm": 0.14},
+  {"ball_mm": 0.17, "land_mm": 0.15, "land_max_mm": 0.18, "land_min_mm": 0.12},
+  {"ball_mm": 0.15, "land_mm": 0.13, "land_max_mm": 0.15, "land_min_mm": 0.10}
+]

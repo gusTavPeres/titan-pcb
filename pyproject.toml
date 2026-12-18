@@ -5,10 +5,10 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "titan-pcb"
 version = "1.0.0"
-description = "Calculadoras de PCB open source implementadas a partir de normas públicas (clone funcional do Saturn PCB Toolkit)"
+description = "Calculadoras de PCB open source implementadas a partir de normas públicas (IPC-2221, IPC-2251, Hammerstad & Jensen...)"
 readme = "README.md"
 requires-python = ">=3.10"
-authors = [{name = "Titan PCB contributors"}]
+authors = [{name = "Gustavo Peres"}]
 license = {text = "MIT"}
 
 [project.optional-dependencies]
@@ -25,3 +25,53 @@ packages = ["titan_pcb"]
 
 [tool.setuptools.package-data]
 titan_pcb = ["data/*.json"]
+
+[project.urls]
+Homepage = "https://github.com/gusTavPeres/titan-pcb"
+
+# ---------------------------------------------------------------------------
+# Instaladores (BeeWare Briefcase): app Toga em titan_pcb_app/
+#   briefcase dev                      roda a partir do código
+#   briefcase package windows          -> .msi
+#   briefcase package linux system     -> .deb (da distro onde roda)
+#   briefcase package android -p apk   -> .apk (assinar com apksigner)
+# ---------------------------------------------------------------------------
+[tool.briefcase]
+project_name = "Titan PCB"
+bundle = "io.github.gustavperes"
+version = "1.0.0"
+url = "https://github.com/gusTavPeres/titan-pcb"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Gustavo Peres", email = "97541751+gusTavPeres@users.noreply.github.com"}]
+
+[tool.briefcase.app.titan-pcb-app]
+formal_name = "Titan PCB"
+description = "Calculadoras de PCB: impedância, Er efetivo, espaçamento IPC-2221, fusão, PDN e mais"
+long_description = """Calculadoras de PCB open source baseadas em normas públicas (IPC-2221,
+IPC-2251, IPC-2316, Hammerstad & Jensen, Kirschning & Jansen, Onderdonk, Mohan)."""
+icon = "icons/titan-pcb"
+sources = ["titan_pcb", "titan_pcb_app"]
+test_sources = ["tests"]
+requires = []
+test_requires = ["pytest"]
+
+[tool.briefcase.app.titan-pcb-app.linux]
+requires = ["toga-gtk~=0.6.0"]
+
+[tool.briefcase.app.titan-pcb-app.linux.system.debian]
+system_requires = ["libcairo2-dev", "libgirepository-2.0-dev"]
+system_runtime_requires = ["gir1.2-gtk-3.0", "libgirepository-2.0-0", "libcanberra-gtk3-module"]
+
+[tool.briefcase.app.titan-pcb-app.linux.flatpak]
+flatpak_runtime = "org.gnome.Platform"
+flatpak_runtime_version = "48"
+flatpak_sdk = "org.gnome.Sdk"
+
+[tool.briefcase.app.titan-pcb-app.windows]
+requires = ["toga-winforms~=0.6.0"]
+
+[tool.briefcase.app.titan-pcb-app.android]
+requires = ["toga-android~=0.6.0"]
+base_theme = "Theme.Material3.DayNight"
+build_gradle_dependencies = ["com.google.android.material:material:1.13.0"]

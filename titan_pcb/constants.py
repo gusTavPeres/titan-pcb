@@ -71,6 +71,9 @@ class StackupOptions:
     substrate_tg: float = 130.0
     ambient_temp_c: float = 22.0
     temp_rise_c: float = 20.0
+    material: str = "FR-4 STD"
+    # Program Options > IPC Version; o padrão do Saturn é IPC-2152 com modificadores
+    ipc_version: Literal["2152_mod", "2152", "2221"] = "2152_mod"
     units: Literal["imperial", "metric"] = "imperial"
 
     @property

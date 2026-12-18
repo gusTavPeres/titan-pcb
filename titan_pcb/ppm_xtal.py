@@ -16,6 +16,9 @@ def xtal_capacitors(
 
 
 def ppm_to_hertz(center_hz: float, ppm: float) -> dict[str, float]:
+    if ppm <= 0:
+        # Saturn: "PPM Value cannot be less than or equal to zero."
+        raise ValueError("PPM deve ser maior que zero")
     variation = center_hz * ppm * 1e-6
     return {
         "variation_hz": variation,

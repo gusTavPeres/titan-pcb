@@ -1,0 +1,20 @@
+[
+  {"name": "DDR2 CLK/DQS", "zdiff_ohm": 100},
+  {"name": "DDR3 CLK/DQS", "zdiff_ohm": 100},
+  {"name": "DDR4 CLK/DQS", "zdiff_ohm": 100},
+  {"name": "USB 2.X", "zdiff_ohm": 90},
+  {"name": "USB 3.X", "zdiff_ohm": 90},
+  {"name": "LVDS", "zdiff_ohm": 100},
+  {"name": "HDMI", "zdiff_ohm": 100},
+  {"name": "SATA", "zdiff_ohm": 100},
+  {"name": "Ethernet", "zdiff_ohm": 100},
+  {"name": "DisplayPort", "zdiff_ohm": 100},
+  {"name": "DisplayPort Eaglelake", "zdiff_ohm": 95},
+  {"name": "DisplayPort Calpella", "zdiff_ohm": 85},
+  {"name": "PCIe Gen1", "zdiff_ohm": 100},
+  {"name": "PCIe Gen2", "zdiff_ohm": 100},
+  {"name": "PCIe Gen3", "zdiff_ohm": 85},
+  {"name": "PCIe Gen4", "zdiff_ohm": 85},
+  {"name": "SSRX/SSTX", "zdiff_ohm": 90},
+  {"name": "Custom", "zdiff_ohm": null}
+]

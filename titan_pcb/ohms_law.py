@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 
 def ohm_law(*, solve_for: str = "volts", volts: float | None = None, amps: float | None = None, ohms: float | None = None) -> dict[str, float]:
     """Resolve V, I, R e potência. Informe dois dos três valores."""
@@ -57,20 +59,57 @@ def inductors_parallel(values: list[float]) -> float:
     return 1.0 / sum(1.0 / v for v in values)
 
 
+def resistors_series_voltage(values: list[float], volts: float) -> dict:
+    """R Series com tensão aplicada: corrente comum, tensão (V) e potência (W) de cada resistor."""
+    total = resistors_series(values)
+    amps = volts / total
+    return {
+        "total_ohm": total,
+        "amps": amps,
+        "volts_each": [amps * r for r in values],
+        "watts_each": [amps * amps * r for r in values],
+    }
+
+
+def resistors_parallel_voltage(values: list[float], volts: float) -> dict:
+    """R Parallel com tensão aplicada: corrente (A) e potência (W) de cada resistor."""
+    return {
+        "total_ohm": resistors_parallel(values),
+        "amps": sum(volts / r for r in values),
+        "amps_each": [volts / r for r in values],
+        "watts_each": [volts * volts / r for r in values],
+    }
+
+
+def led_current(supply_v: float, led_v: float, resistance_ohm: float) -> dict[str, float]:
+    """LED Bias com "Solve for LED Current": corrente (A) e potência no resistor (W)."""
+    i = (supply_v - led_v) / resistance_ohm
+    return {"current_a": i, "power_w": (supply_v - led_v) * i}
+
+
+def _power_ratio(attenuation_db: float) -> float:
+    n = 10.0 ** (attenuation_db / 10.0)
+    if n <= 1.0:
+        raise ValueError("atenuação deve ser > 0 dB")
+    return n
+
+
 def pi_attenuator(
     attenuation_db: float,
     z_in: float = 50.0,
     z_out: float = 50.0,
 ) -> dict[str, float]:
-    """Atenuador PI resistivo (fórmulas para Zin=Zout)."""
-    if abs(z_in - z_out) > 1e-9:
-        raise NotImplementedError("atenuador PI com Zin != Zout ainda não implementado")
-    k = 10.0 ** (attenuation_db / 20.0)
-    if k <= 1.0:
-        raise ValueError("atenuação deve ser > 0 dB")
-    r_shunt = z_in * (k + 1.0) / (k - 1.0)
-    r_series = z_in * (k * k - 1.0) / (2.0 * k)
-    return {"r_shunt_ohm": r_shunt, "r_series_ohm": r_series}
+    """Atenuador PI resistivo: R1 em derivação na entrada, R2 na saída, R3 em série.
+
+    Fórmulas gerais (Zin pode diferir de Zout), iguais às do Saturn. Abaixo da
+    perda mínima para o casamento Zin/Zout um resistor sai negativo, e o
+    Saturn mostra esse valor negativo sem aviso; aqui também.
+    """
+    n = _power_ratio(attenuation_db)
+    r3 = (n - 1.0) / 2.0 * math.sqrt(z_in * z_out / n)
+    r1 = 1.0 / ((n + 1.0) / (z_in * (n - 1.0)) - 1.0 / r3)
+    r2 = 1.0 / ((n + 1.0) / (z_out * (n - 1.0)) - 1.0 / r3)
+    return {"r1_ohm": r1, "r2_ohm": r2, "r3_ohm": r3, "r_shunt_ohm": r1, "r_series_ohm": r3}
 
 
 def t_attenuator(
@@ -78,12 +117,12 @@ def t_attenuator(
     z_in: float = 50.0,
     z_out: float = 50.0,
 ) -> dict[str, float]:
-    """Atenuador T resistivo (fórmulas para Zin=Zout)."""
-    if abs(z_in - z_out) > 1e-9:
-        raise NotImplementedError("atenuador T com Zin != Zout ainda não implementado")
-    k = 10.0 ** (attenuation_db / 20.0)
-    if k <= 1.0:
-        raise ValueError("atenuação deve ser > 0 dB")
-    r_series = z_in * (k - 1.0) / (k + 1.0)
-    r_shunt = 2.0 * z_in * k / (k * k - 1.0)
-    return {"r_series_ohm": r_series, "r_shunt_ohm": r_shunt}
+    """Atenuador T resistivo: R1 em série na entrada, R2 em série na saída, R3 em derivação.
+
+    Mesmas observações do PI (fórmulas gerais, valores negativos possíveis).
+    """
+    n = _power_ratio(attenuation_db)
+    r3 = 2.0 * math.sqrt(n * z_in * z_out) / (n - 1.0)
+    r1 = z_in * (n + 1.0) / (n - 1.0) - r3
+    r2 = z_out * (n + 1.0) / (n - 1.0) - r3
+    return {"r1_ohm": r1, "r2_ohm": r2, "r3_ohm": r3, "r_series_ohm": r1, "r_shunt_ohm": r3}

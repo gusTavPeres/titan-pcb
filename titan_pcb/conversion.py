@@ -56,13 +56,22 @@ def dbm_chain(dbm_in: float, gain_db: float, attenuator_db: float = 0.0) -> floa
 
 
 def volts_out(volts_in: float, gain_db: float) -> float:
-    """Ganho de tensão em função do ganho em dB."""
+    """Volts Out do Saturn = Volts In * 10^(ganho/20).
+
+    Medido: não depende do dBm out nem do atenuador (apesar da ajuda do
+    Saturn dizer "dBm out convertido em tensão"); não há impedância envolvida.
+    """
     return volts_in * db_to_voltage_ratio(gain_db)
 
 
 def rectangular_to_polar(real: float, imag: float, degrees: bool = True) -> tuple[float, float]:
+    """Igual ao Saturn: ângulo = atan(imag/real), sem correção de quadrante
+    (-1 + j1 dá -45°, não 135°); com real = 0 dá ±90° (arctan(±inf))."""
     mag = math.hypot(real, imag)
-    ang = math.atan2(imag, real)
+    if real:
+        ang = math.atan(imag / real)
+    else:
+        ang = math.copysign(math.pi / 2.0, imag) if imag else 0.0
     if degrees:
         ang = ang * 180.0 / PI
     return mag, ang

@@ -210,7 +210,7 @@ def test_spacing_above_500v():
 
 def test_gui_all_tabs_compute():
     tk = pytest.importorskip("tkinter")
-    from titan_pcb import gui
+    from titan_pcb import forms, gui
     try:
         root = tk.Tk()
     except tk.TclError:
@@ -221,10 +221,36 @@ def test_gui_all_tabs_compute():
             assert not tab.out.cget("text").startswith("⚠"), tab.out.cget("text")
         # Er Effective padrão = 3.2802, e erro de entrada aparece sem exceção
         assert "3.2802" in app.tabs[0].out.cget("text")
-        app.tabs[0].fields["w"][2].set("abc")
+        app.tabs[0].vars["w"].set("abc")
         assert app.tabs[0].out.cget("text").startswith("⚠")
         # trocar o substrato muda o Er de todas as abas
-        app.material.set(gui.MATERIALS[1]["name"])
-        assert app.options().substrate_er == gui.MATERIALS[1]["er"]
+        app.material.set(forms.MATERIALS[1]["name"])
+        assert app.options().substrate_er == forms.MATERIALS[1]["er"]
     finally:
         root.destroy()
+
+
+def test_forms_all_calculators_default_and_errors():
+    from titan_pcb import forms
+    defaults = lambda fields: {k: forms.show_default(d) for k, _, d, *_ in fields}
+    opts = forms.make_options(defaults(forms.OPTION_FIELDS))
+    for i, (title, fields, _, _) in enumerate(forms.TABS):
+        rows = forms.calculate(i, defaults(fields), opts)
+        assert rows and all(isinstance(b, str) for _, b in rows), title
+    bad = defaults(forms.TABS[0][1]) | {"w": "x"}
+    with pytest.raises(ValueError, match="Largura"):
+        forms.calculate(0, bad, opts)
+    assert forms.calculate(0, defaults(forms.TABS[0][1]) | {"w": "17,0"}, opts)[0][1] == "3.2802"
+    for name in forms.TABLES:
+        cols, rows = forms.table_rows(name)
+        assert cols and rows and len(rows[0]) == len(cols)
+
+
+def test_toga_backend_loads():
+    """No app empacotado (briefcase run --test) confere que o backend da plataforma carrega."""
+    platform = pytest.importorskip("toga.platform")
+    try:
+        factory = platform.get_factory()
+    except Exception as e:  # sem backend instalado (ex.: pytest fora do Briefcase)
+        pytest.skip(f"sem backend Toga: {e}")
+    assert factory.App

@@ -10,7 +10,7 @@ Fórmulas verificadas contra o Saturn PCB Toolkit:
 - Domínio da frequência:
   - f = 0.35 / tr
   - lambda_ar = c / f
-  - Lmax = lambda_ar * fator_lambda (padrão 1/7)
+  - Lmax = lambda_ar * fator_lambda (padrão 0.142857, ver LAMBDA_FACTORS)
 """
 
 from __future__ import annotations
@@ -18,6 +18,11 @@ from __future__ import annotations
 import math
 
 from .constants import SPEED_OF_LIGHT
+
+# Posições dos controles deslizantes do Saturn. O 1/7 é o decimal truncado
+# 0.142857 (medido: λ/Lmax = 7.000007 em 5 frequências), não 1/7 exato.
+LAMBDA_FACTORS = {"1/4": 0.25, "1/7": 0.142857, "1/10": 0.1, "1/20": 0.05}
+SR_FACTORS = (0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5)
 
 
 def bandwidth_hz(risetime_s: float) -> float:
@@ -54,9 +59,18 @@ def ipc2251_max_length_m(
 def frequency_domain(
     risetime_s: float,
     *,
-    lambda_factor: float = 1.0 / 7.0,
+    lambda_factor: float = LAMBDA_FACTORS["1/7"],
 ) -> dict[str, float]:
-    f = bandwidth_hz(risetime_s)
+    return frequency_domain_hz(bandwidth_hz(risetime_s), lambda_factor=lambda_factor)
+
+
+def frequency_domain_hz(
+    frequency_hz: float,
+    *,
+    lambda_factor: float = LAMBDA_FACTORS["1/7"],
+) -> dict[str, float]:
+    """Input Method = Frequency: só o método do domínio da frequência (IPC-2251 some)."""
+    f = frequency_hz
     lam_air = SPEED_OF_LIGHT / f
     return {
         "frequency_hz": f,
