@@ -84,7 +84,9 @@ jobs:
         run: |
           sudo apt-get install -y xvfb
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user -y --noninteractive --reinstall dist/*.flatpak
+          # o build do Briefcase já deixa o app instalado: remove para testar o pacote do zero
+          flatpak uninstall --user -y --noninteractive io.github.gustavperes.titan-pcb-app || true
+          flatpak install --user -y --noninteractive dist/*.flatpak
           st=$HOME/.var/app/io.github.gustavperes.titan-pcb-app/st.txt
           mkdir -p "$(dirname "$st")"
           timeout 300 xvfb-run -a flatpak run --env=TITAN_PCB_SELFTEST="$st" io.github.gustavperes.titan-pcb-app || true
