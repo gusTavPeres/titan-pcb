@@ -1,4 +1,4 @@
-"""saturn_pcb_open — calculadoras de PCB open source baseadas em normas públicas."""
+"""titan_pcb_open — calculadoras de PCB open source baseadas em normas públicas."""
 
 from .constants import (
     PI,

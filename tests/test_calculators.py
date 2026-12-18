@@ -1,10 +1,10 @@
 import math
 import pytest
 
-from saturn_pcb.er_effective import calc_er_effective
-from saturn_pcb import conversion, reactance, wavelength, fusing, embedded_resistor
-from saturn_pcb import ppm_xtal, thermal, planar_inductor, pdn, ohms_law
-from saturn_pcb import padstack, spacing, mechanical, bandwidth
+from titan_pcb.er_effective import calc_er_effective
+from titan_pcb import conversion, reactance, wavelength, fusing, embedded_resistor
+from titan_pcb import ppm_xtal, thermal, planar_inductor, pdn, ohms_law
+from titan_pcb import padstack, spacing, mechanical, bandwidth
 
 
 def test_er_effective_default_and_sweeps():

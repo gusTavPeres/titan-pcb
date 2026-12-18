@@ -1,4 +1,4 @@
-"""CLI simples: python -m saturn_pcb <comando> ..."""
+"""CLI simples: python -m titan_pcb <comando> ..."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ def _print(obj: object) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="saturn-pcb", description="Calculadoras PCB open source")
+    parser = argparse.ArgumentParser(prog="titan-pcb", description="Calculadoras PCB open source")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("er-effective", help="Er Effective (Hammerstad-Jensen)")

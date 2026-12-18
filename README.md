@@ -1,4 +1,4 @@
-# Saturn PCB Open
+# Titan PCB
 
 Implementação **open source em Python** das calculadoras do Saturn PCB Toolkit,
 reimplementadas a partir de normas e fórmulas públicas (IPC-2152, IPC-2221C,
@@ -41,21 +41,21 @@ Validadas contra o Saturn PCB Toolkit V8.48 (arredondamento de 4–5 casas):
 ```bash
 pip install -e .
 
-saturn-pcb er-effective --w 17 --h 10 --er 4.6 --freq 500 --copper 2.1
-saturn-pcb reactance --freq 1 --freq-unit MHz --cap 1 --cap-unit uF --ind 1 --ind-unit mH
-saturn-pcb wavelength --value 10 --method Period --period-unit ns --er 4
-saturn-pcb fusing --w 10 --time 1 --copper 2.1
-saturn-pcb planar-inductor --turns 5 --width 10 --spacing 10 --outer 350
-saturn-pcb pdn --rail 5 --current 2 --transient 50 --ripple 5 --area 5 --distance 2
-saturn-pcb bandwidth --tr 1 --er 4.6
-saturn-pcb spacing --voltage "> 500V" --device "B1 - Bare PCB"
-saturn-pcb wire --awg "4/0" --load 5 --length 10
+titan-pcb er-effective --w 17 --h 10 --er 4.6 --freq 500 --copper 2.1
+titan-pcb reactance --freq 1 --freq-unit MHz --cap 1 --cap-unit uF --ind 1 --ind-unit mH
+titan-pcb wavelength --value 10 --method Period --period-unit ns --er 4
+titan-pcb fusing --w 10 --time 1 --copper 2.1
+titan-pcb planar-inductor --turns 5 --width 10 --spacing 10 --outer 350
+titan-pcb pdn --rail 5 --current 2 --transient 50 --ripple 5 --area 5 --distance 2
+titan-pcb bandwidth --tr 1 --er 4.6
+titan-pcb spacing --voltage "> 500V" --device "B1 - Bare PCB"
+titan-pcb wire --awg "4/0" --load 5 --length 10
 ```
 
 ## Estrutura
 
-- `saturn_pcb/` — pacote Python (uma calculadora por módulo)
-- `saturn_pcb/data/` — tabelas extraídas/convertidas para JSON:
+- `titan_pcb/` — pacote Python (uma calculadora por módulo)
+- `titan_pcb/data/` — tabelas extraídas/convertidas para JSON:
   - `wire_gauge.json` (44 bitolas AWG)
   - `materials.json` (45 substratos, Er e Tg)
   - `spacing_ipc2221c.json` (tabela de espaçamento mínimo)
