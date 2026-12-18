@@ -65,7 +65,7 @@ system_runtime_requires = ["gir1.2-gtk-3.0", "libgirepository-2.0-0", "libcanber
 
 [tool.briefcase.app.titan-pcb-app.linux.flatpak]
 flatpak_runtime = "org.gnome.Platform"
-flatpak_runtime_version = "48"
+flatpak_runtime_version = "51"
 flatpak_sdk = "org.gnome.Sdk"
 
 [tool.briefcase.app.titan-pcb-app.windows]
