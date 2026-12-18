@@ -82,14 +82,17 @@ jobs:
       - run: briefcase package linux flatpak --no-input
       - name: instala o .flatpak e roda o autoteste
         run: |
-          sudo apt-get install -y xvfb
+          sudo apt-get install -y xvfb dbus
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           # o build do Briefcase já deixa o app instalado: remove para testar o pacote do zero
           flatpak uninstall --user -y --noninteractive io.github.gustavperes.titan-pcb-app || true
           flatpak install --user -y --noninteractive dist/*.flatpak
           st=$HOME/.var/app/io.github.gustavperes.titan-pcb-app/st.txt
           mkdir -p "$(dirname "$st")"
-          timeout 300 xvfb-run -a flatpak run --env=TITAN_PCB_SELFTEST="$st" io.github.gustavperes.titan-pcb-app || true
+          # como num desktop: sessão D-Bus (o GNOME 50+ decodifica imagens num sandbox
+          # aberto pelo portal do Flatpak) e namespaces de usuário liberados
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          timeout 300 dbus-run-session -- xvfb-run -a flatpak run --env=TITAN_PCB_SELFTEST="$st" io.github.gustavperes.titan-pcb-app || true
           cat "$st"; grep -q "^OK" "$st"
       - uses: actions/upload-artifact@v4
         with: { name: flatpak, path: dist/*.flatpak }
