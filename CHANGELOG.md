@@ -12,6 +12,7 @@
 - Teste de robustez (entradas aleatórias em todas as páginas) e autoteste do
   app instalado; o CI instala cada instalador numa máquina limpa e roda o
   autoteste antes de publicar.
+- Flatpak no runtime GNOME 51 (o GNOME 48 saiu de suporte em março de 2026).
 
 ## 1.3.0 (2026-12-18)
 
