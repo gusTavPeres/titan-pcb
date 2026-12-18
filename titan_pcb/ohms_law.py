@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from .constants import PI
-
 
 def ohm_law(*, solve_for: str = "volts", volts: float | None = None, amps: float | None = None, ohms: float | None = None) -> dict[str, float]:
     """Resolve V, I, R e potência. Informe dois dos três valores."""

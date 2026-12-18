@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "titan-pcb"
-version = "0.1.0"
+version = "1.0.0"
 description = "Calculadoras de PCB open source implementadas a partir de normas públicas (clone funcional do Saturn PCB Toolkit)"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -16,6 +16,9 @@ dev = ["pytest"]
 
 [project.scripts]
 titan-pcb = "titan_pcb.cli:main"
+
+[project.gui-scripts]
+titan-pcb-gui = "titan_pcb.gui:main"
 
 [tool.setuptools]
 packages = ["titan_pcb"]

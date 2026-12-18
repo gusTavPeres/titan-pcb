@@ -1,4 +1,3 @@
-import math
 import pytest
 
 from titan_pcb.er_effective import calc_er_effective
@@ -161,3 +160,71 @@ def test_bandwidth():
     fd = bandwidth.frequency_domain(1e-9)
     assert fd["lambda_air_m"] / 0.0254 == pytest.approx(33.72244, abs=1e-4)
     assert fd["max_length_m"] / 0.0254 == pytest.approx(4.81749, abs=1e-4)
+
+
+def test_conductor_impedance_microstrip():
+    from titan_pcb.conductor_impedance import microstrip_impedance
+    # (W, H, f MHz) -> Saturn V8.48: Zo, Lo, Co, Tpd (Er 4.6, cobre 2.1 mil)
+    ref = {
+        (17, 10, 500): (50.7426, 7.7883, 3.0248, 153.4869),
+        (17, 10, 0.001): (50.7370, 7.7870, 3.0250, 153.4779),
+        (5, 10, 0.001): (84.7530, 12.2435, 1.7045, 144.4611),
+        (50, 10, 0.001): (25.4547, 4.1528, 6.4093, 163.1463),
+        (17, 10, 10000): (51.2240, 7.9020, 3.0115, 154.2634),
+    }
+    for (w, h, f), expected in ref.items():
+        r = microstrip_impedance(w, h, 4.6, f, 2.1)
+        got = (r["zo_ohm"], r["lo_nh_in"], r["co_pf_in"], r["tpd_ps_in"])
+        assert got == pytest.approx(expected, abs=6e-5), (w, h, f, got)
+
+
+def test_planar_inductor_width_ne_spacing():
+    # Saturn V8.48 com W != S: din = dout - 2nW - 2(n-1)S
+    ref = {(5, 5, 10, 350): (220, 326.8775), (3, 20, 8, 400): (248, 132.3258), (4, 6, 15, 500): (362, 357.4349)}
+    for args, (din, l_nh) in ref.items():
+        r = planar_inductor.planar_inductor(*args)
+        assert r["inner_diameter"] == pytest.approx(din)
+        assert r["inductance_nh"] == pytest.approx(l_nh, abs=1e-4)
+    with pytest.raises(ValueError):
+        planar_inductor.planar_inductor(20, 10, 10, 350)  # não cabe
+
+
+def test_spacing_above_500v():
+    # Saturn V8.48 em 1000 V e 2500 V (base + valor por volt da IPC-2221)
+    ref = {
+        "B1 - Bare PCB": (59.0550, 206.6925), "B2 - Bare PCB": (196.8502, 492.1252),
+        "B3 - Bare PCB": (984.2520, 2460.6300), "B4 - Bare PCB": (123.0250, 303.1300),
+        "B5 - Bare PCB": (91.5311, 271.6361), "A6 - Assembly": (91.5311, 271.6361),
+        "A7 - Assembly": (119.0901, 299.1951), "A8 - Assembly": (238.1885, 598.4240),
+    }
+    for dev, (v1000, v2500) in ref.items():
+        assert spacing.spacing_for_voltage(1000, dev) == pytest.approx(v1000, abs=2e-4)
+        assert spacing.spacing_for_voltage(2500, dev) == pytest.approx(v2500, abs=2e-4)
+    assert spacing.range_for_voltage(15) == "0 -15V"
+    assert spacing.range_for_voltage(15.5) == "16 - 30V"
+    assert spacing.range_for_voltage(500) == "301 - 500V"
+    assert spacing.spacing_for_voltage(12, "B1 - Bare PCB") == pytest.approx(1.97)
+    with pytest.raises(ValueError):
+        spacing.spacing_mil("> 500V", "B1 - Bare PCB", 400)
+
+
+def test_gui_all_tabs_compute():
+    tk = pytest.importorskip("tkinter")
+    from titan_pcb import gui
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("sem display")
+    try:
+        app = gui.App(root)
+        for tab in app.tabs:
+            assert not tab.out.cget("text").startswith("⚠"), tab.out.cget("text")
+        # Er Effective padrão = 3.2802, e erro de entrada aparece sem exceção
+        assert "3.2802" in app.tabs[0].out.cget("text")
+        app.tabs[0].fields["w"][2].set("abc")
+        assert app.tabs[0].out.cget("text").startswith("⚠")
+        # trocar o substrato muda o Er de todas as abas
+        app.material.set(gui.MATERIALS[1]["name"])
+        assert app.options().substrate_er == gui.MATERIALS[1]["er"]
+    finally:
+        root.destroy()

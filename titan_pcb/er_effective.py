@@ -45,6 +45,16 @@ _DISP_C = 0.1844
 _DISP_POW = 1.5763
 
 
+def z01(u: float) -> float:
+    """Impedância da microstrip no ar (H&J) na forma usada pelo Saturn.
+
+    ponytail: H&J publicado usa f(u) = 6 + (2pi-6)*exp(-(30.666/u)**0.7528);
+    o Saturn fixa f = 6.28318 (exp = 1). Mantido para casar o original
+    (diferença de ~2% em Zo para W/H ~ 1.7). Trocar aqui se quiser H&J puro.
+    """
+    return _VAC_OVER_2PI * log((6.0 + _TWO_PI_F1) / u + sqrt(1.0 + (2.0 / u) ** 2))
+
+
 @dataclass
 class ErEffectiveResult:
     er_effective: float
@@ -69,6 +79,10 @@ def calc_er_effective_mm(
     copper_mm: float,
 ) -> ErEffectiveResult:
     """Calcula a permissividade efetiva com entradas em mm / MHz."""
+    if w_mm <= 0 or h_mm <= 0:
+        raise ValueError("largura e altura devem ser > 0")
+    if er < 1:
+        raise ValueError("Er deve ser >= 1")
     u = w_mm / h_mm
     t = copper_mm / h_mm
 
@@ -93,15 +107,7 @@ def calc_er_effective_mm(
         -a * b
     )
 
-    # Termo logarítmico no estilo da impedância característica usado pelo
-    # Saturn para compor a permissividade efetiva final a partir do modelo
-    # de espessura finita. O Saturn usa F1 = 6 + 0.28318 * exp(0) = 6.28318.
-    f1 = 6.0 + _TWO_PI_F1
-
-    def _lfn(x: float) -> float:
-        return _VAC_OVER_2PI * log(f1 / x + sqrt(1.0 + (2.0 / x) ** 2))
-
-    x_base = er_static * (_lfn(u_thickness) / _lfn(u_eff)) ** 2
+    x_base = er_static * (z01(u_thickness) / z01(u_eff)) ** 2
 
     # Dispersão em frequência (atenção: o Saturn usa fn = f[GHz] * H[mm])
     f_ghz = freq_mhz / 1000.0

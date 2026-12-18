@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 
 
 def _print(obj: object) -> None:
@@ -94,9 +93,17 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--lambda-factor", type=float, default=1.0 / 7.0)
 
     p = sub.add_parser("spacing", help="Minimum Conductor Spacing IPC-2221C")
-    p.add_argument("--voltage", default="> 500V")
+    p.add_argument("--voltage", type=float, default=501.0, help="tensão (V)")
     p.add_argument("--device", default="B1 - Bare PCB")
-    p.add_argument("--custom-voltage", type=float, default=None)
+
+    sub.add_parser("gui", help="Abre a interface gráfica")
+
+    p = sub.add_parser("impedance", help="Conductor Impedance (microstrip)")
+    p.add_argument("--w", type=float, default=17.0, help="largura (mil)")
+    p.add_argument("--h", type=float, default=10.0, help="altura (mil)")
+    p.add_argument("--er", type=float, default=4.6)
+    p.add_argument("--freq", type=float, default=500.0, help="frequência (MHz)")
+    p.add_argument("--copper", type=float, default=2.1, help="cobre total (mil)")
 
     p = sub.add_parser("wire", help="Wire gauge (AWG)")
     p.add_argument("--awg", default="4/0")
@@ -150,8 +157,14 @@ def main(argv: list[str] | None = None) -> int:
             "frequency_domain": frequency_domain(tr, lambda_factor=args.lambda_factor),
         })
     elif args.cmd == "spacing":
-        from .spacing import spacing_mil
-        _print({"spacing_mil": spacing_mil(args.voltage, args.device, args.custom_voltage)})
+        from .spacing import range_for_voltage, spacing_for_voltage
+        _print({"range": range_for_voltage(args.voltage), "spacing_mil": spacing_for_voltage(args.voltage, args.device)})
+    elif args.cmd == "gui":
+        from .gui import main as gui_main
+        return gui_main()
+    elif args.cmd == "impedance":
+        from .conductor_impedance import microstrip_impedance
+        _print(microstrip_impedance(args.w, args.h, args.er, args.freq, args.copper))
     elif args.cmd == "wire":
         from .mechanical import wire_gauge
         _print(wire_gauge(args.awg, args.load, args.length))

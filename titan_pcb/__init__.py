@@ -1,4 +1,4 @@
-"""titan_pcb_open — calculadoras de PCB open source baseadas em normas públicas."""
+"""titan_pcb — calculadoras de PCB open source baseadas em normas públicas."""
 
 from .constants import (
     PI,
@@ -9,7 +9,7 @@ from .constants import (
     oz_to_mil,
 )
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"
 
 __all__ = [
     "PI",

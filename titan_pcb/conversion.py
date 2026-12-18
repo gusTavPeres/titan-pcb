@@ -7,7 +7,6 @@ from __future__ import annotations
 import math
 
 from .constants import PI, MIL_TO_MM
-from .units import f_to_c, c_to_f
 
 
 def distance_from_mils(mils: float) -> dict[str, float]:
@@ -33,6 +32,14 @@ def distance_convert(value: float, unit: str) -> dict[str, float]:
     else:
         raise ValueError("unidade de distância inválida")
     return distance_from_mils(mils)
+
+
+def c_to_f(c: float) -> float:
+    return c * 9.0 / 5.0 + 32.0
+
+
+def f_to_c(f: float) -> float:
+    return (f - 32.0) * 5.0 / 9.0
 
 
 def db_to_voltage_ratio(db: float) -> float:

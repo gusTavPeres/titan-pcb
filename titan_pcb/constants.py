@@ -5,7 +5,6 @@ verificados contra o software original. Em particular:
 - pi = 3.14159 (constante usada pelo Saturn em várias fórmulas)
 - 1 oz de cobre = 1.4 mil (0.03556 mm)
 - velocidade da luz = 299792458 m/s
-- impedância do vácuo = 376.9908 ohm (120*pi aproximado pelo Saturn)
 """
 
 from __future__ import annotations
@@ -15,7 +14,6 @@ from typing import Literal
 
 PI = 3.14159
 SPEED_OF_LIGHT = 299_792_458.0  # m/s
-VACUUM_IMPEDANCE = 376.9908  # ohm (usado como 60 * 6.28318)
 
 # 1 onça de cobre -> espessura em mils
 COPPER_OZ_TO_MIL = 1.4
@@ -41,8 +39,6 @@ def oz_to_mil(oz: float) -> float:
 def copper_thickness_mil(
     base_oz: float = 0.5,
     plating_oz: float = 1.0,
-    *,
-    etch: EtchFactor = "2:1",
 ) -> float:
     """Espessura total de cobre (base + plating) em mils."""
     return oz_to_mil(base_oz) + oz_to_mil(plating_oz)
@@ -79,7 +75,7 @@ class StackupOptions:
 
     @property
     def total_copper_mil(self) -> float:
-        return oz_to_mil(self.base_copper_oz) + oz_to_mil(self.plating_oz)
+        return copper_thickness_mil(self.base_copper_oz, self.plating_oz)
 
     @property
     def total_copper_mm(self) -> float:

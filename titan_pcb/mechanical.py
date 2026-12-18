@@ -30,10 +30,6 @@ def wire_gauge(awg: str, load_amps: float = 5.0, length_ft: float = 10.0) -> dic
     }
 
 
-def wire_gauge_by_index(index: int) -> str:
-    return AWG_LIST[index]
-
-
 def drill_chart() -> list[dict[str, Any]]:
     return list(_DRILL)
 

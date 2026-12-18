@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .constants import IN_TO_MM
+from .constants import MIL_TO_MM
 
 # Coeficientes de Mohan et al. para indutores espirais planares
 _SHAPE_K = {
@@ -31,12 +31,15 @@ def planar_inductor(
     if shape not in _SHAPE_K:
         raise ValueError(f"forma inválida: {shape!r}")
     n = float(turns)
-    inner = outer_diameter - (2.0 * n - 1.0) * (width + spacing)
-    if outer_diameter + inner == 0:
-        raise ValueError("diâmetro externo/interno inválidos")
+    if n < 1:
+        raise ValueError("número de espiras deve ser >= 1")
+    # n larguras e n-1 espaçamentos de cada lado
+    inner = outer_diameter - 2.0 * n * width - 2.0 * (n - 1.0) * spacing
+    if inner <= 0:
+        raise ValueError("as espiras não cabem no diâmetro externo")
     fill = (outer_diameter - inner) / (outer_diameter + inner)
     d_avg_mil = (outer_diameter + inner) / 2.0
-    d_avg_m = d_avg_mil * 1e-3 * IN_TO_MM * 1e-3  # mil -> m
+    d_avg_m = d_avg_mil * MIL_TO_MM * 1e-3
     k1, k2 = _SHAPE_K[shape]
     inductance = k1 * _MU0 * n * n * d_avg_m / (1.0 + k2 * fill)
     return {
