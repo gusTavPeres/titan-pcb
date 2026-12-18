@@ -83,7 +83,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: dist/*.msi }
       # roda a suíte de testes dentro do app empacotado (confere o backend WinForms)
-      - run: briefcase run windows --test --no-input
+      - run: briefcase run windows --test -r --no-input
 
   android:
     needs: test
