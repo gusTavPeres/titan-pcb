@@ -430,11 +430,18 @@ def _conductor_props(v, o):
         plating_oz=o.plating_oz, temp_rise_c=o.temp_rise_c, ambient_c=o.ambient_temp_c,
         material_tg_c=o.substrate_tg, freq_mhz=v["f"],
     )
-    if v["solve"] == "largura":
-        if method == "ipc2152_mod":
-            raise ValueError("resolver largura só com IPC-2152 sem modificadores ou IPC-2221 (opções)")
+    if v["solve"] == "largura" and method == "ipc2152_mod":
+        r = conductor_properties.conductor_width_mod(
+            v["i"], v["l"], etch_factor=o.etch_factor, pcb_thickness_mil=v["pcb"], plane=_PLANES[v["plane"]],
+            plane_distance_mil=v["dist"], parallel_count=v["n"], material=o.material,
+            **{k: x for k, x in common.items() if k != "method"},
+        )
+        rows = [("Largura da base (layout)", mil(r["width_mil"]))]
+        if r["limited"]:
+            rows.append(("", "a trilha mínima já leva essa corrente: use o mínimo do fabricante"))
+    elif v["solve"] == "largura":
         r = conductor_properties.conductor_width(v["i"], v["l"], **common)
-        rows = [("Largura necessária", mil(r["width_mil"]))]
+        rows = [("Largura necessária (média da seção)", mil(r["width_mil"]))]
     else:
         r = conductor_properties.conductor_properties(
             v["w"], v["l"], etch_factor=o.etch_factor, load_current_a=v["iload"],

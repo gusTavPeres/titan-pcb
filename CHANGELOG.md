@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 (2026-12-18)
+
+- `conductor_properties.conductor_width_mod`: largura pela corrente com IPC-2152
+  COM modificadores (plano, espessura da placa, paralelos, material), que o
+  Saturn não oferece. Devolve a largura da base desenhada no layout e
+  `limited=True` quando a trilha mínima já leva a corrente pedida.
+- Propriedades do condutor: "resolver largura" agora funciona também com a
+  norma padrão (IPC-2152 com modificadores).
+
 ## 1.0.0 (2026-12-18)
 
 - Instaladores para Windows (.msi), Linux (.deb, Flatpak) e Android (.apk), app em Toga;

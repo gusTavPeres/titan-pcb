@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "titan-pcb"
-version = "1.0.0"
+version = "1.1.0"
 description = "Calculadoras de PCB open source implementadas a partir de normas públicas (IPC-2221, IPC-2251, Hammerstad & Jensen...)"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -39,7 +39,7 @@ Homepage = "https://github.com/gusTavPeres/titan-pcb"
 [tool.briefcase]
 project_name = "Titan PCB"
 bundle = "io.github.gustavperes"
-version = "1.0.0"
+version = "1.1.0"
 url = "https://github.com/gusTavPeres/titan-pcb"
 license = "MIT"
 license-files = ["LICENSE"]

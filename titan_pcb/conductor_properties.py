@@ -216,3 +216,70 @@ def conductor_width(
     out = _electrical(current_a, area, t, length_mil, ambient_c + temp_rise_c, material_tg_c, freq_mhz)
     out.update(width_mil=area / t, area_sq_mil=area, current_a=current_a)
     return out
+
+
+def conductor_width_mod(
+    current_a: float = 10.0,
+    length_mil: float = 1000.0,
+    *,
+    internal: bool = False,
+    base_copper_oz: float = 0.5,
+    plating_oz: float = 1.0,
+    etch_factor: EtchFactor = "2:1",
+    temp_rise_c: float = 20.0,
+    ambient_c: float = 22.0,
+    material_tg_c: float = 130.0,
+    freq_mhz: float = 1.0,
+    pcb_thickness_mil: float = 62.0,
+    plane: str | None = None,
+    plane_distance_mil: float = 10.0,
+    parallel_count: int = 1,
+    material: str = "FR-4 STD",
+) -> dict[str, float | bool]:
+    """Largura pela corrente com IPC-2152 COM modificadores (o Saturn não tem).
+
+    Mesmas chaves do conductor_width. Diferenças, de propósito:
+    - width_mil é a largura da BASE (a que se desenha no layout), já
+      descontado o etch; o conductor_width devolve a média da seção, como o Saturn.
+    - current_a é a corrente de CADA condutor quando parallel_count > 1.
+    - limited=True quando até a trilha mínima (base = espessura) já leva mais
+      que current_a: devolve essa trilha (current_a = o que ela leva); use o
+      mínimo de fabricação.
+    Resolve invertendo conductor_properties por bisseção (a corrente cresce com a
+    largura; plano, placa e material não dependem dela).
+    """
+    if current_a <= 0:
+        raise ValueError("corrente deve ser > 0")
+    kw = dict(
+        method="ipc2152_mod", internal=internal, base_copper_oz=base_copper_oz, plating_oz=plating_oz,
+        etch_factor=etch_factor, temp_rise_c=temp_rise_c, ambient_c=ambient_c, material_tg_c=material_tg_c,
+        freq_mhz=freq_mhz, pcb_thickness_mil=pcb_thickness_mil, plane=plane,
+        plane_distance_mil=plane_distance_mil, parallel_count=parallel_count, material=material,
+    )
+
+    def amps(w: float) -> float:
+        return conductor_properties(w, length_mil, **kw)["current_a"]
+
+    t = _thickness(base_copper_oz, plating_oz, internal)
+    lo = t * (1.0 + 1e-9)  # conductor_properties exige base > espessura
+    limited = amps(lo) >= current_a
+    hi = lo if limited else _bisect_width(amps, current_a, lo)
+    out = conductor_properties(hi, length_mil, **kw)
+    for key in ("loaded_voltage_drop_v", "loaded_temp_c", "current_density_a_per_sq_mil"):
+        out.pop(key)
+    out.update(width_mil=hi, limited=limited)
+    return out
+
+
+def _bisect_width(amps, current_a: float, lo: float) -> float:
+    hi = max(2.0 * lo, 10.0)
+    while amps(hi) < current_a:
+        hi *= 2.0
+        if hi > 1e7:
+            raise ValueError("corrente grande demais para uma trilha")
+    for _ in range(200):  # ponytail: bisseção simples; ~60 passos já chegam ao limite do float
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if amps(mid) < current_a else (lo, mid)
+        if hi - lo <= 1e-12 * hi:
+            break
+    return hi

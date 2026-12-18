@@ -216,3 +216,36 @@ def test_etch_factor_and_limits():
         cp(temp_rise_c=201)
     with pytest.raises(ValueError):
         conductor_width(5, method="ipc2152_mod")
+
+
+def test_conductor_width_mod_inverts_saturn_points():
+    """Largura com modificadores: inverte correntes lidas do Saturn em 50 mil."""
+    from titan_pcb.conductor_properties import conductor_width_mod
+    cases = [
+        (3.7232, {}),                                                   # padrão, com modificadores
+        (5.7710, {"plane": "1oz", "plane_distance_mil": 10.0}),         # plano 0.5/1 oz a 10 mil
+        (1.8010, {"plane": "1oz", "plane_distance_mil": 10.0, "parallel_count": 16}),
+    ]
+    for amps, kw in cases:
+        r = conductor_width_mod(amps, **kw)
+        assert r["width_mil"] == pytest.approx(50.0, abs=0.02), (amps, kw, r["width_mil"])
+        assert r["current_a"] == pytest.approx(amps, rel=1e-9)
+        assert {"width_mil", "area_sq_mil", "current_a", "resistance_ohm", "power_w", "voltage_drop_v"} <= set(r)
+
+
+def test_conductor_width_mod_roundtrip_and_errors():
+    from titan_pcb.conductor_properties import conductor_properties, conductor_width_mod
+    for kw in ({}, {"internal": True}, {"etch_factor": "1:1", "pcb_thickness_mil": 31.0}, {"parallel_count": 4},
+               {"temp_rise_c": 45.0, "plane": "2oz", "plane_distance_mil": 5.0, "material": "RO4350B"}):
+        for amps in (0.5, 3.0, 20.0):
+            r = conductor_width_mod(amps, **kw)
+            got = conductor_properties(r["width_mil"], method="ipc2152_mod", **kw)["current_a"]
+            if r["limited"]:  # trilha mínima já leva mais que o pedido
+                assert got >= amps and r["current_a"] == pytest.approx(got)
+            else:
+                assert got == pytest.approx(amps, rel=1e-9), (kw, amps, r["width_mil"])
+    small = conductor_width_mod(1e-6)
+    assert small["limited"] and small["width_mil"] == pytest.approx(2.1, rel=1e-6)  # base = espessura
+    assert not conductor_width_mod(3.7232)["limited"]
+    with pytest.raises(ValueError):
+        conductor_width_mod(0)
