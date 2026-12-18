@@ -601,6 +601,9 @@ def crosstalk_lossy(
     td = length_mil / _C_MIL_PER_NS * sqrt(er) * 1e-9
     t_win = max(64 * td, 24 * tr, 2e-9)
     f_max = 20 / tr
+    if 2 * f_max * t_win > 2**18:  # ~1 s em Python puro; além disso trava a interface
+        raise ValueError("trecho longo demais para esse tempo de subida no cálculo com perdas "
+                         "(encurte, use subida mais lenta ou calcule sem perdas)")
     n = 1
     while n < 2 * f_max * t_win:
         n *= 2

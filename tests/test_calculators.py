@@ -226,6 +226,15 @@ def test_gui_all_tabs_compute():
         # trocar o substrato muda o Er de todas as abas
         app.material.set(forms.MATERIALS[1]["name"])
         assert app.options().substrate_er == forms.MATERIALS[1]["er"]
+        # mil -> mm converte o digitado e o resultado não muda
+        app.tabs[0].vars["w"].set("17")
+        app.opts["units"].set("mm")
+        assert app.tabs[0].vars["w"].get() == "0.4318"
+        assert "mm" in app.tabs[0].vars["w"].label_widget.cget("text")
+        app.material.set(forms.MATERIALS[0]["name"])
+        assert "3.2802" in app.tabs[0].out.cget("text")
+        app.opts["units"].set("mil")
+        assert app.tabs[0].vars["w"].get() == "17"
     finally:
         root.destroy()
 

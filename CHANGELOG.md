@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.0 (2026-12-18)
+
+- Unidades mil ou mm (opção global); trocar converte o que já foi digitado.
+- App: corrigida a troca de material no app Toga (Windows/Linux/Android), que
+  não chegava ao cálculo (fator de material da IPC-2152 com modificadores).
+- App: recálculo 0,25 s depois da última tecla (no celular o pior caso do
+  crosstalk com perdas leva ~1 s).
+- Validação de entrada: frequência e corrente negativas, geometria inválida no
+  par diferencial, nan/inf; limite para o cálculo com perdas não travar.
+- Teste de robustez (entradas aleatórias em todas as páginas) e autoteste do
+  app instalado; o CI instala cada instalador numa máquina limpa e roda o
+  autoteste antes de publicar.
+
 ## 1.3.0 (2026-12-18)
 
 - Crosstalk com perdas e dispersão (`crosstalk.crosstalk_lossy`, padrão na

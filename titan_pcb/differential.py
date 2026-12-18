@@ -53,6 +53,12 @@ def differential_pair(
     Nos broadside o Saturn não calcula Zo (mostra Zeven/Kb com o Zo do tipo
     resolvido antes); aqui zo/zeven/kb/next saem None nesses dois tipos.
     """
+    if kind not in KINDS:
+        raise ValueError(f"tipo de par inválido: {kind!r}")
+    if min(w_mil, s_mil, h_mil) <= 0 or (h2_mil is not None and h2_mil <= 0) or er < 1:
+        raise ValueError("W, S, H e H2 devem ser > 0 e Er >= 1")
+    if min(base_mil, plating_mil) < 0 or voltage_v < 0 or coupled_mil <= 0 or risetime_ns <= 0:
+        raise ValueError("cobre e tensão devem ser >= 0; comprimento e tempo de subida > 0")
     w, s, h = w_mil, s_mil, h_mil
     t = base_mil + plating_mil if kind == "edge_ext" else base_mil
     e = er

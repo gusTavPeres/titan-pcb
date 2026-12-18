@@ -3,6 +3,9 @@
 # Linux/Windows/macOS e Python 3.10-3.13; só se tudo passar os instaladores
 # são gerados. Em tag v* (criada depois de `python tools/bump.py X.Y.Z`)
 # publica a Release; os instaladores atualizam por cima da versão instalada.
+# Cada instalador também é instalado numa máquina limpa e o app instalado roda
+# o autoteste (TITAN_PCB_SELFTEST: todas as páginas em mil e em mm); a Release
+# só sai se todos passarem.
 name: build
 
 on:
@@ -55,6 +58,13 @@ jobs:
         with: { python-version: "${{ env.PYTHON }}" }
       - run: pip install briefcase
       - run: briefcase package linux system --target ${{ matrix.target }} --no-input
+      - name: instala o .deb numa máquina limpa da distro e roda o autoteste
+        run: |
+          docker run --rm -v "$PWD/dist:/dist" ${{ matrix.target }} bash -c '
+            set -e; export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq && apt-get install -y -qq /dist/*.deb xvfb xauth > /dev/null
+            TITAN_PCB_SELFTEST=/tmp/st.txt timeout 300 xvfb-run -a titan-pcb-app || true
+            cat /tmp/st.txt; grep -q "^OK" /tmp/st.txt'
       - uses: actions/upload-artifact@v4
         with:
           name: linux-${{ strategy.job-index }}
@@ -70,6 +80,15 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y flatpak flatpak-builder
       - run: pip install briefcase
       - run: briefcase package linux flatpak --no-input
+      - name: instala o .flatpak e roda o autoteste
+        run: |
+          sudo apt-get install -y xvfb
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive dist/*.flatpak
+          st=$HOME/.var/app/io.github.gustavperes.titan-pcb-app/st.txt
+          mkdir -p "$(dirname "$st")"
+          timeout 300 xvfb-run -a flatpak run --env=TITAN_PCB_SELFTEST="$st" io.github.gustavperes.titan-pcb-app || true
+          cat "$st"; grep -q "^OK" "$st"
       - uses: actions/upload-artifact@v4
         with: { name: flatpak, path: dist/*.flatpak }
 
@@ -84,6 +103,21 @@ jobs:
       - run: briefcase package windows --adhoc-sign --no-input
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: dist/*.msi }
+      - name: instala o MSI e roda o autoteste do app instalado
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem dist\*.msi).FullName
+          Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v install.log" -Wait
+          $exe = Get-ChildItem -Recurse -Filter "Titan PCB.exe" -ErrorAction SilentlyContinue `
+            -Path "$env:ProgramFiles", "${env:ProgramFiles(x86)}", "$env:LOCALAPPDATA\Programs" | Select-Object -First 1
+          if (-not $exe) { Get-Content install.log -Tail 60; throw "Titan PCB.exe não encontrado após instalar" }
+          Write-Host "instalado em $($exe.FullName)"
+          $env:TITAN_PCB_SELFTEST = "$env:RUNNER_TEMP\st.txt"
+          $p = Start-Process $exe.FullName -PassThru
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); throw "o app não terminou o autoteste" }
+          Get-Content $env:TITAN_PCB_SELFTEST
+          if (-not (Select-String -Path $env:TITAN_PCB_SELFTEST -Pattern "^OK")) { throw "autoteste falhou" }
+          Start-Process msiexec -ArgumentList "/x `"$msi`" /qn" -Wait
       # roda a suíte de testes dentro do app empacotado (confere o backend WinForms)
       - run: briefcase run windows --test -r --no-input
 
@@ -118,6 +152,24 @@ jobs:
           rm release.keystore
       - uses: actions/upload-artifact@v4
         with: { name: android, path: dist/*.apk }
+      - name: habilita KVM para o emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: instala o APK num emulador e roda o autoteste
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install dist/*.apk
+            adb shell setprop debug.titanpcb.selftest 1
+            adb logcat -c
+            adb shell monkey -p io.github.gustavperes.titan_pcb_app -c android.intent.category.LAUNCHER 1
+            for i in $(seq 1 120); do adb logcat -d | grep -q "TITAN_PCB_SELFTEST:" && break; sleep 2; done
+            adb logcat -d | grep "TITAN_PCB_SELFTEST:"
+            adb logcat -d | grep -q "TITAN_PCB_SELFTEST: OK"
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

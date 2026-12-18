@@ -28,9 +28,10 @@ o atalho continuam. O app mostra um botão quando sai versão nova no GitHub.
 
 ## Calculadoras
 
-Todas recalculam a cada tecla. O painel **Opções** (cobre base e plating,
-fator de etch, substrato com Er/Tg, ambiente, elevação de temperatura e norma
-de corrente) vale para todas, como no Saturn.
+Todas recalculam enquanto você digita. O painel **Opções** (cobre base e
+plating, fator de etch, substrato com Er/Tg, ambiente, elevação de temperatura,
+norma de corrente e **unidades mil ou mm**) vale para todas, como no Saturn.
+Trocar mil ↔ mm converte os valores já digitados.
 
 | Página | O que calcula |
 |---|---|
@@ -123,8 +124,16 @@ git commit -am "v1.1.0" && git tag v1.1.0 && git push --follow-tags
 ```
 
 O GitHub Actions roda os testes em Linux, Windows e macOS (Python 3.10 e
-3.13). Só se tudo passar ele gera o MSI, os .deb, o Flatpak e o APK assinado
-e publica a Release. Uma tag que não bate com a versão do código é recusada.
+3.13), gera o MSI, os .deb, o Flatpak e o APK assinado e **instala cada um
+numa máquina limpa** (contêineres Ubuntu 24.04/26.04 e Debian 13, Windows,
+Flatpak com runtime do Flathub, emulador Android). O app instalado roda o
+autoteste: percorre todas as páginas em mil e em mm, troca o material e mede o
+pior caso do crosstalk com perdas. A Release só sai se tudo passar. Uma tag que
+não bate com a versão do código é recusada.
+
+Autoteste à mão: `TITAN_PCB_SELFTEST=/tmp/st.txt titan-pcb-app` (desktop) ou
+`adb shell setprop debug.titanpcb.selftest 1` antes de abrir o app (Android;
+resultado no logcat).
 
 ## Licença
 

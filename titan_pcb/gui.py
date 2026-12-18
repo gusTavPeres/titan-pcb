@@ -13,8 +13,10 @@ from . import __version__, forms
 
 
 def _field(parent, label, default, choices, on_change, row):
-    ttk.Label(parent, text=label).grid(row=row, column=0, sticky="w", pady=3, padx=(0, 10))
+    text = ttk.Label(parent, text=label)
+    text.grid(row=row, column=0, sticky="w", pady=3, padx=(0, 10))
     var = tk.StringVar(value=forms.show_default(default))
+    var.label_widget = text  # para trocar mil ↔ mm no rótulo
     if choices:
         widget = ttk.Combobox(parent, textvariable=var, values=choices, state="readonly", width=20)
     else:
@@ -43,6 +45,15 @@ class CalcTab(ttk.Frame):
             ttk.Label(self, text=note, foreground="#666", wraplength=640, justify="left").grid(
                 row=2, column=0, sticky="w", pady=(12, 0))
         self.columnconfigure(0, weight=1)
+
+    def set_units(self, metric: bool) -> None:
+        """Troca o rótulo e converte os comprimentos já digitados."""
+        fields = forms.TABS[self.index][1]
+        texts = forms.convert_lengths(fields, {k: v.get() for k, v in self.vars.items()}, metric)
+        for key, label, *_ in fields:
+            self.vars[key].label_widget.configure(text=forms.unit_label(label, metric))
+            if forms.is_length(label):
+                self.vars[key].set(texts[key])
 
     def refresh(self) -> None:
         try:
@@ -94,6 +105,8 @@ class App(ttk.Frame):
         }
         self.material = self.opts["material"]
         self.material.trace_add("write", self._material_changed)
+        self.metric = False
+        self.opts["units"].trace_add("write", self._units_changed)
         self.copper_info = ttk.Label(side, foreground="#666")
         self.copper_info.grid(row=len(self.opts), column=0, columnspan=2, sticky="w", pady=(10, 0))
 
@@ -117,6 +130,13 @@ class App(ttk.Frame):
         self.nav.selection_clear(0, "end")
         self.nav.selection_set(index)
         self.pages[index].tkraise()
+
+    def _units_changed(self, *_):
+        metric = self.opts["units"].get() == "mm"
+        if metric != self.metric:
+            self.metric = metric
+            for tab in self.tabs:
+                tab.set_units(metric)
 
     def _material_changed(self, *_):
         for key, value in forms.material_values(self.material.get()).items():

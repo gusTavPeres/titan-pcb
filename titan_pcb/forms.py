@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from pathlib import Path
 
 from . import (
@@ -48,7 +49,12 @@ def eng(x: float, unit: str = "") -> str:
     return f"{x / 1000.0 ** e:.5g} {_PREFIX[e]}{unit}".strip()
 
 
+_METRIC = False  # ponytail: unidade da exibição, ligada por calculate(); vale enquanto o cálculo roda
+
+
 def mil(x: float) -> str:
+    if _METRIC:
+        return f"{x * MIL_TO_MM:.4f} mm  ({x:.4f} mil)"
     return f"{x:.4f} mil  ({x * MIL_TO_MM:.4f} mm)"
 
 
@@ -655,6 +661,7 @@ OPTION_FIELDS = [
     ("ambient", "Ambiente (°C)", 22.0),
     ("rise", "Elevação de temperatura (°C)", 20.0),
     ("ipc", "Norma de corrente", "IPC-2152 c/ modificadores", list(IPC_VERSIONS)),
+    ("units", "Unidades de comprimento", "mil", ["mil", "mm"]),
 ]
 
 TABLES = {
@@ -676,6 +683,8 @@ def parse_values(fields, texts: dict[str, str]) -> dict:
             out[key] = s if kind is str else kind(s.replace(",", "."))
         except ValueError:
             raise ValueError(f"valor inválido em “{label}”") from None
+        if kind is float and not math.isfinite(out[key]):
+            raise ValueError(f"valor inválido em “{label}”")
     return out
 
 
@@ -694,6 +703,7 @@ def make_options(texts: dict[str, str]) -> StackupOptions:
         substrate_tg=v["tg"],
         material=v["material"],
         ipc_version=IPC_VERSIONS[v["ipc"]],
+        units="metric" if v["units"] == "mm" else "imperial",
     )
 
 
@@ -710,7 +720,42 @@ def table_rows(name: str) -> tuple[list[str], list[list]]:
     return cols, [[r.get(c, "") for c in cols] for r in rows]
 
 
+_MIL_WORD = re.compile(r"\bmil\b")
+
+
+def is_length(label: str) -> bool:
+    """Campos de comprimento são os que têm 'mil' no rótulo (convertidos em mm)."""
+    return bool(_MIL_WORD.search(label))
+
+
+def unit_label(label: str, metric: bool) -> str:
+    return _MIL_WORD.sub("mm", label) if metric else label
+
+
+def convert_lengths(fields, texts: dict[str, str], to_metric: bool) -> dict[str, str]:
+    """Converte os comprimentos já digitados ao trocar mil ↔ mm (o resto fica igual)."""
+    out = dict(texts)
+    k = MIL_TO_MM if to_metric else 1 / MIL_TO_MM
+    for key, label, *_ in fields:
+        if is_length(label):
+            try:
+                out[key] = f"{float(texts[key].replace(',', '.')) * k:.6g}"
+            except ValueError:
+                pass  # texto inválido fica como está (o erro aparece no cálculo)
+    return out
+
+
 def calculate(index: int, texts: dict[str, str], opts: StackupOptions) -> list[tuple[str, str]]:
-    """Roda a calculadora TABS[index]; erros de entrada sobem como ERRORS."""
+    """Roda a calculadora TABS[index]; erros de entrada sobem como ERRORS.
+
+    Os textos estão na unidade das opções; o cálculo é sempre em mil.
+    """
+    global _METRIC
     _, fields, compute, _ = TABS[index]
-    return compute(parse_values(fields, texts), opts)
+    v = parse_values(fields, texts)
+    _METRIC = opts.units == "metric"
+    if _METRIC:
+        for key, label, *_ in fields:
+            if is_length(label):
+                v[key] = v[key] / MIL_TO_MM
+    return compute(v, opts)

@@ -210,6 +210,8 @@ def conductor_width(
     """
     if method == "ipc2152_mod":
         raise ValueError("o Saturn não resolve largura com modificadores")
+    if current_a <= 0:
+        raise ValueError("corrente deve ser > 0")
     _check(length_mil, temp_rise_c)
     t = _thickness(base_copper_oz, plating_oz, internal)
     area = (current_a / (_k(method, internal) * temp_rise_c**0.44)) ** (1 / 0.725)

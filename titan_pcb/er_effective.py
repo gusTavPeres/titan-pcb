@@ -83,6 +83,8 @@ def calc_er_effective_mm(
         raise ValueError("largura e altura devem ser > 0")
     if er < 1:
         raise ValueError("Er deve ser >= 1")
+    if freq_mhz < 0 or copper_mm < 0:
+        raise ValueError("frequência e espessura do cobre devem ser >= 0")
     u = w_mm / h_mm
     t = copper_mm / h_mm
 
