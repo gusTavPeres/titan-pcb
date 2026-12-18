@@ -15,12 +15,12 @@ Design, Inc.). Projeto independente: não contém código nem binários do Satur
 
 Baixe na página de [Releases](https://github.com/gusTavPeres/titan-pcb/releases/latest):
 
-| Sistema | Arquivo | Como instalar |
+| Sistema | Arquivo da Release | Como instalar |
 |---|---|---|
-| Windows 10/11 | `Titan_PCB-X.Y.Z.msi` | dois cliques. Sem assinatura paga: o SmartScreen pede "Mais informações → Executar assim mesmo" |
-| Ubuntu 24.04 / 26.04, Debian 13 | `titan-pcb-app_X.Y.Z-1~<distro>_amd64.deb` | `sudo apt install ./titan-pcb-app_*.deb` |
-| Outras distros Linux | `Titan_PCB-X.Y.Z-x86_64.flatpak` | `flatpak install --user Titan_PCB-*.flatpak` |
-| Android 8+ | `titan-pcb-app-X.Y.Z-signed.apk` | abra o arquivo no celular e permita "instalar apps desconhecidos" |
+| Windows 10/11 | `.msi` | dois cliques. Sem certificado pago, o SmartScreen pede "Mais informações → Executar assim mesmo" |
+| Ubuntu 24.04 / 26.04, Debian 13 | `.deb` com o nome da sua distro | `sudo apt install ./titan-pcb-app_*.deb` |
+| Outras distros Linux | `.flatpak` | `flatpak install --user Titan*.flatpak` |
+| Android 8+ | `-signed.apk` | abra o arquivo no celular e permita "instalar apps desconhecidos" |
 | Qualquer um com Python ≥ 3.10 | — | `pip install git+https://github.com/gusTavPeres/titan-pcb` e `titan-pcb-gui` |
 
 **Atualizar:** instale o arquivo da versão nova por cima; as configurações e
