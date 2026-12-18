@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "saturn-pcb-open"
+version = "0.1.0"
+description = "Calculadoras de PCB open source implementadas a partir de normas públicas (clone funcional do Saturn PCB Toolkit)"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{name = "Saturn PCB Open contributors"}]
+license = {text = "MIT"}
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+saturn-pcb = "saturn_pcb.cli:main"
+
+[tool.setuptools]
+packages = ["saturn_pcb"]
+
+[tool.setuptools.package-data]
+saturn_pcb = ["data/*.json"]

@@ -1,0 +1,310 @@
+[
+ {
+  "awg": "4/0",
+  "diameter_in": 0.46,
+  "ohms_per_1000ft": 0.05,
+  "max_amps_chassis": 380.0,
+  "max_amps_power": 302.286
+ },
+ {
+  "awg": "3/0",
+  "diameter_in": 0.4096,
+  "ohms_per_1000ft": 0.06,
+  "max_amps_chassis": 328.0,
+  "max_amps_power": 239.675
+ },
+ {
+  "awg": "2/0",
+  "diameter_in": 0.3648,
+  "ohms_per_1000ft": 0.08,
+  "max_amps_chassis": 283.0,
+  "max_amps_power": 190.113
+ },
+ {
+  "awg": "1/0",
+  "diameter_in": 0.3249,
+  "ohms_per_1000ft": 0.1,
+  "max_amps_chassis": 245.0,
+  "max_amps_power": 150.8
+ },
+ {
+  "awg": "1",
+  "diameter_in": 0.2893,
+  "ohms_per_1000ft": 0.12,
+  "max_amps_chassis": 211.0,
+  "max_amps_power": 119.564
+ },
+ {
+  "awg": "2",
+  "diameter_in": 0.2576,
+  "ohms_per_1000ft": 0.16,
+  "max_amps_chassis": 181.0,
+  "max_amps_power": 94.797
+ },
+ {
+  "awg": "3",
+  "diameter_in": 0.2294,
+  "ohms_per_1000ft": 0.2,
+  "max_amps_chassis": 158.0,
+  "max_amps_power": 75.178
+ },
+ {
+  "awg": "4",
+  "diameter_in": 0.2043,
+  "ohms_per_1000ft": 0.25,
+  "max_amps_chassis": 135.0,
+  "max_amps_power": 59.626
+ },
+ {
+  "awg": "5",
+  "diameter_in": 0.1819,
+  "ohms_per_1000ft": 0.31,
+  "max_amps_chassis": 118.0,
+  "max_amps_power": 47.268
+ },
+ {
+  "awg": "6",
+  "diameter_in": 0.162,
+  "ohms_per_1000ft": 0.4,
+  "max_amps_chassis": 101.0,
+  "max_amps_power": 37.491
+ },
+ {
+  "awg": "7",
+  "diameter_in": 0.1443,
+  "ohms_per_1000ft": 0.5,
+  "max_amps_chassis": 89.0,
+  "max_amps_power": 29.746
+ },
+ {
+  "awg": "8",
+  "diameter_in": 0.1285,
+  "ohms_per_1000ft": 0.63,
+  "max_amps_chassis": 73.0,
+  "max_amps_power": 23.589
+ },
+ {
+  "awg": "9",
+  "diameter_in": 0.1144,
+  "ohms_per_1000ft": 0.79,
+  "max_amps_chassis": 64.0,
+  "max_amps_power": 18.696
+ },
+ {
+  "awg": "10",
+  "diameter_in": 0.1019,
+  "ohms_per_1000ft": 1.0,
+  "max_amps_chassis": 55.0,
+  "max_amps_power": 14.834
+ },
+ {
+  "awg": "11",
+  "diameter_in": 0.0907,
+  "ohms_per_1000ft": 1.26,
+  "max_amps_chassis": 47.0,
+  "max_amps_power": 11.752
+ },
+ {
+  "awg": "12",
+  "diameter_in": 0.0808,
+  "ohms_per_1000ft": 1.59,
+  "max_amps_chassis": 41.0,
+  "max_amps_power": 9.327
+ },
+ {
+  "awg": "13",
+  "diameter_in": 0.072,
+  "ohms_per_1000ft": 2.0,
+  "max_amps_chassis": 35.0,
+  "max_amps_power": 7.406
+ },
+ {
+  "awg": "14",
+  "diameter_in": 0.0641,
+  "ohms_per_1000ft": 2.53,
+  "max_amps_chassis": 32.0,
+  "max_amps_power": 5.87
+ },
+ {
+  "awg": "15",
+  "diameter_in": 0.0571,
+  "ohms_per_1000ft": 3.18,
+  "max_amps_chassis": 28.0,
+  "max_amps_power": 4.658
+ },
+ {
+  "awg": "16",
+  "diameter_in": 0.0508,
+  "ohms_per_1000ft": 4.02,
+  "max_amps_chassis": 22.0,
+  "max_amps_power": 3.687
+ },
+ {
+  "awg": "17",
+  "diameter_in": 0.0453,
+  "ohms_per_1000ft": 5.06,
+  "max_amps_chassis": 19.0,
+  "max_amps_power": 2.932
+ },
+ {
+  "awg": "18",
+  "diameter_in": 0.0403,
+  "ohms_per_1000ft": 6.39,
+  "max_amps_chassis": 16.0,
+  "max_amps_power": 2.32
+ },
+ {
+  "awg": "19",
+  "diameter_in": 0.0359,
+  "ohms_per_1000ft": 8.05,
+  "max_amps_chassis": 14.0,
+  "max_amps_power": 1.841
+ },
+ {
+  "awg": "20",
+  "diameter_in": 0.032,
+  "ohms_per_1000ft": 10.15,
+  "max_amps_chassis": 11.0,
+  "max_amps_power": 1.463
+ },
+ {
+  "awg": "21",
+  "diameter_in": 0.0285,
+  "ohms_per_1000ft": 12.8,
+  "max_amps_chassis": 9.0,
+  "max_amps_power": 1.16
+ },
+ {
+  "awg": "22",
+  "diameter_in": 0.0254,
+  "ohms_per_1000ft": 16.14,
+  "max_amps_chassis": 7.0,
+  "max_amps_power": 0.922
+ },
+ {
+  "awg": "23",
+  "diameter_in": 0.0226,
+  "ohms_per_1000ft": 20.36,
+  "max_amps_chassis": 4.7,
+  "max_amps_power": 0.73
+ },
+ {
+  "awg": "24",
+  "diameter_in": 0.0201,
+  "ohms_per_1000ft": 25.67,
+  "max_amps_chassis": 3.5,
+  "max_amps_power": 0.577
+ },
+ {
+  "awg": "25",
+  "diameter_in": 0.0179,
+  "ohms_per_1000ft": 32.37,
+  "max_amps_chassis": 2.7,
+  "max_amps_power": 0.458
+ },
+ {
+  "awg": "26",
+  "diameter_in": 0.0159,
+  "ohms_per_1000ft": 40.81,
+  "max_amps_chassis": 2.2,
+  "max_amps_power": 0.361
+ },
+ {
+  "awg": "27",
+  "diameter_in": 0.0142,
+  "ohms_per_1000ft": 51.47,
+  "max_amps_chassis": 1.7,
+  "max_amps_power": 0.288
+ },
+ {
+  "awg": "28",
+  "diameter_in": 0.0126,
+  "ohms_per_1000ft": 64.9,
+  "max_amps_chassis": 1.4,
+  "max_amps_power": 0.227
+ },
+ {
+  "awg": "29",
+  "diameter_in": 0.0113,
+  "ohms_per_1000ft": 81.83,
+  "max_amps_chassis": 1.2,
+  "max_amps_power": 0.182
+ },
+ {
+  "awg": "30",
+  "diameter_in": 0.01,
+  "ohms_per_1000ft": 103.2,
+  "max_amps_chassis": 0.86,
+  "max_amps_power": 0.143
+ },
+ {
+  "awg": "31",
+  "diameter_in": 0.0089,
+  "ohms_per_1000ft": 130.1,
+  "max_amps_chassis": 0.7,
+  "max_amps_power": 0.113
+ },
+ {
+  "awg": "32",
+  "diameter_in": 0.008,
+  "ohms_per_1000ft": 164.1,
+  "max_amps_chassis": 0.53,
+  "max_amps_power": 0.091
+ },
+ {
+  "awg": "33",
+  "diameter_in": 0.0071,
+  "ohms_per_1000ft": 206.9,
+  "max_amps_chassis": 0.43,
+  "max_amps_power": 0.072
+ },
+ {
+  "awg": "34",
+  "diameter_in": 0.0063,
+  "ohms_per_1000ft": 260.9,
+  "max_amps_chassis": 0.33,
+  "max_amps_power": 0.057
+ },
+ {
+  "awg": "35",
+  "diameter_in": 0.0056,
+  "ohms_per_1000ft": 329.0,
+  "max_amps_chassis": 0.27,
+  "max_amps_power": 0.045
+ },
+ {
+  "awg": "36",
+  "diameter_in": 0.005,
+  "ohms_per_1000ft": 414.8,
+  "max_amps_chassis": 0.21,
+  "max_amps_power": 0.036
+ },
+ {
+  "awg": "37",
+  "diameter_in": 0.0045,
+  "ohms_per_1000ft": 523.1,
+  "max_amps_chassis": 0.17,
+  "max_amps_power": 0.029
+ },
+ {
+  "awg": "38",
+  "diameter_in": 0.004,
+  "ohms_per_1000ft": 659.6,
+  "max_amps_chassis": 0.13,
+  "max_amps_power": 0.023
+ },
+ {
+  "awg": "39",
+  "diameter_in": 0.0035,
+  "ohms_per_1000ft": 831.8,
+  "max_amps_chassis": 0.11,
+  "max_amps_power": 0.018
+ },
+ {
+  "awg": "40",
+  "diameter_in": 0.0031,
+  "ohms_per_1000ft": 1049.0,
+  "max_amps_chassis": 0.09,
+  "max_amps_power": 0.014
+ }
+]

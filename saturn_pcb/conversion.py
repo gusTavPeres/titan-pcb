@@ -1,0 +1,75 @@
+"""Conversion Calculator — conversões de distância, temperatura, dB/dBm,
+retangular/polar e ângulos.
+"""
+
+from __future__ import annotations
+
+import math
+
+from .constants import PI, MIL_TO_MM
+from .units import f_to_c, c_to_f
+
+
+def distance_from_mils(mils: float) -> dict[str, float]:
+    return {
+        "mils": mils,
+        "mm": mils * MIL_TO_MM,
+        "in": mils / 1000.0,
+        "um": mils * 25.4,
+    }
+
+
+def distance_convert(value: float, unit: str) -> dict[str, float]:
+    """Converte distância a partir de 'mils', 'mm', 'in' ou 'um'."""
+    u = unit.lower()
+    if u == "mils":
+        mils = value
+    elif u == "mm":
+        mils = value / MIL_TO_MM
+    elif u == "in":
+        mils = value * 1000.0
+    elif u == "um":
+        mils = value / 25.4
+    else:
+        raise ValueError("unidade de distância inválida")
+    return distance_from_mils(mils)
+
+
+def db_to_voltage_ratio(db: float) -> float:
+    return 10.0 ** (db / 20.0)
+
+
+def voltage_ratio_to_db(ratio: float) -> float:
+    return 20.0 * math.log10(ratio)
+
+
+def dbm_chain(dbm_in: float, gain_db: float, attenuator_db: float = 0.0) -> float:
+    """dBm de saída = dBm in + ganho - atenuador (atenuador positivo)."""
+    return dbm_in + gain_db - attenuator_db
+
+
+def volts_out(volts_in: float, gain_db: float) -> float:
+    """Ganho de tensão em função do ganho em dB."""
+    return volts_in * db_to_voltage_ratio(gain_db)
+
+
+def rectangular_to_polar(real: float, imag: float, degrees: bool = True) -> tuple[float, float]:
+    mag = math.hypot(real, imag)
+    ang = math.atan2(imag, real)
+    if degrees:
+        ang = ang * 180.0 / PI
+    return mag, ang
+
+
+def polar_to_rectangular(mag: float, angle: float, degrees: bool = True) -> tuple[float, float]:
+    if degrees:
+        angle = angle * PI / 180.0
+    return mag * math.cos(angle), mag * math.sin(angle)
+
+
+def degrees_to_radians(deg: float) -> float:
+    return deg * PI / 180.0
+
+
+def radians_to_degrees(rad: float) -> float:
+    return rad * 180.0 / PI

@@ -1,0 +1,102 @@
+{
+ "0 -15V": {
+  "B1 - Bare PCB": 1.97,
+  "B2 - Bare PCB": 3.94,
+  "B3 - Bare PCB": 3.94,
+  "B4 - Bare PCB": 2.95,
+  "B5 - Bare PCB": 2.95,
+  "A6 - Assembly": 5.12,
+  "A7 - Assembly": 5.12,
+  "A8 - Assembly": 5.12
+ },
+ "16 - 30V": {
+  "B1 - Bare PCB": 1.97,
+  "B2 - Bare PCB": 3.94,
+  "B3 - Bare PCB": 3.94,
+  "B4 - Bare PCB": 2.95,
+  "B5 - Bare PCB": 2.95,
+  "A6 - Assembly": 5.12,
+  "A7 - Assembly": 9.84,
+  "A8 - Assembly": 9.84
+ },
+ "31 - 50V": {
+  "B1 - Bare PCB": 3.94,
+  "B2 - Bare PCB": 25.17,
+  "B3 - Bare PCB": 25.17,
+  "B4 - Bare PCB": 11.81,
+  "B5 - Bare PCB": 5.12,
+  "A6 - Assembly": 5.12,
+  "A7 - Assembly": 15.75,
+  "A8 - Assembly": 31.5
+ },
+ "51 - 100V": {
+  "B1 - Bare PCB": 3.94,
+  "B2 - Bare PCB": 25.17,
+  "B3 - Bare PCB": 59.06,
+  "B4 - Bare PCB": 11.81,
+  "B5 - Bare PCB": 5.12,
+  "A6 - Assembly": 5.12,
+  "A7 - Assembly": 19.69,
+  "A8 - Assembly": 39.37
+ },
+ "101 - 150V": {
+  "B1 - Bare PCB": 7.87,
+  "B2 - Bare PCB": 25.17,
+  "B3 - Bare PCB": 125.98,
+  "B4 - Bare PCB": 31.5,
+  "B5 - Bare PCB": 15.75,
+  "A6 - Assembly": 15.75,
+  "A7 - Assembly": 31.5,
+  "A8 - Assembly": 62.99
+ },
+ "151 - 170V": {
+  "B1 - Bare PCB": 7.87,
+  "B2 - Bare PCB": 49.21,
+  "B3 - Bare PCB": 125.98,
+  "B4 - Bare PCB": 31.5,
+  "B5 - Bare PCB": 15.75,
+  "A6 - Assembly": 15.75,
+  "A7 - Assembly": 31.5,
+  "A8 - Assembly": 62.99
+ },
+ "171 - 250V": {
+  "B1 - Bare PCB": 7.87,
+  "B2 - Bare PCB": 49.21,
+  "B3 - Bare PCB": 251.97,
+  "B4 - Bare PCB": 31.5,
+  "B5 - Bare PCB": 15.75,
+  "A6 - Assembly": 15.75,
+  "A7 - Assembly": 31.5,
+  "A8 - Assembly": 62.99
+ },
+ "251 - 300V": {
+  "B1 - Bare PCB": 7.87,
+  "B2 - Bare PCB": 49.21,
+  "B3 - Bare PCB": 492.13,
+  "B4 - Bare PCB": 31.5,
+  "B5 - Bare PCB": 15.75,
+  "A6 - Assembly": 15.75,
+  "A7 - Assembly": 31.5,
+  "A8 - Assembly": 62.99
+ },
+ "301 - 500V": {
+  "B1 - Bare PCB": 9.84,
+  "B2 - Bare PCB": 98.43,
+  "B3 - Bare PCB": 492.13,
+  "B4 - Bare PCB": 62.99,
+  "B5 - Bare PCB": 31.5,
+  "A6 - Assembly": 31.5,
+  "A7 - Assembly": 59.06,
+  "A8 - Assembly": 118.11
+ },
+ "> 500V": {
+  "B1 - Bare PCB": 9.9409,
+  "B2 - Bare PCB": 98.622,
+  "B3 - Bare PCB": 493.1102,
+  "B4 - Bare PCB": 63.1101,
+  "B5 - Bare PCB": 31.6161,
+  "A6 - Assembly": 31.6161,
+  "A7 - Assembly": 59.1752,
+  "A8 - Assembly": 118.3502
+ }
+}
