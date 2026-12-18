@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 (2026-12-18)
+
+- Crosstalk novo (`titan_pcb.crosstalk`, página "Crosstalk (NEXT / FEXT)"):
+  modos par/ímpar por Kirschning & Jansen e Cohn com espessura de cobre,
+  picos exatos de NEXT/FEXT com qualquer driver/receptor, conferido contra
+  solver de campo (atlc) e SPICE. Substitui a página que reproduzia a
+  calculadora "Unsupported" do Saturn (a função antiga fica na biblioteca,
+  marcada como não recomendada).
+
 ## 1.1.0 (2026-12-18)
 
 - `conductor_properties.conductor_width_mod`: largura pela corrente com IPC-2152

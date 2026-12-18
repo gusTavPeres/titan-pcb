@@ -136,7 +136,9 @@ def crosstalk(
     coupled_mil: float = 250.0,
     risetime_ns: float = 1.0,
 ) -> dict:
-    """Crosstalk Calculator (Unsupported) do Saturn (menu Calculators >
+    """NÃO USE para projeto: prefira titan_pcb.crosstalk.crosstalk (validado).
+
+    Mantida só para comparar com o Saturn. É a Crosstalk Calculator (Unsupported) do Saturn (menu Calculators >
     Unsupported). Microstrip: K = 1/(1+(S/H)²). Stripline (H = plano a plano,
     H1/H2 = condutor a cada plano): K = 1/(1 + D²/(h1'·h2')), D² = S²+(H1-H2)²,
     hi' = (H-Hi)·Hi/H. Atraso de ida e volta td = 2·L[in]·1.017·sqrt(0.475Er+0.67)

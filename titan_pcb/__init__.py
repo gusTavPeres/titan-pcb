@@ -9,7 +9,7 @@ from .constants import (
     oz_to_mil,
 )
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 __all__ = [
     "PI",

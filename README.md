@@ -37,7 +37,7 @@ de corrente) vale para todas, como no Saturn.
 | Er Effective | permissividade efetiva da microstrip com espessura e dispersão |
 | Impedância | Zo, Lo, Co, Tpd: microstrip, microstrip embutida, stripline, stripline assimétrica, dual stripline, coplanar |
 | Par diferencial | Zdiff, Zodd, Zeven, NEXT (Kb, Kb'), 6 geometrias, protocolos (USB, PCIe, HDMI, DDR...) com tolerância |
-| Crosstalk (não suportado) | a calculadora "Unsupported" do Saturn, reproduzida como é |
+| Crosstalk (NEXT / FEXT) | ruído na trilha vizinha (microstrip ou stripline): picos exatos com driver/receptor reais, Kb/Kf, saturação; conferido contra solver de campo e SPICE ([detalhes](#crosstalk)) |
 | Propriedades do condutor | corrente × elevação (IPC-2152 com/sem modificadores, IPC-2221), resolver largura, resistência, queda, pele |
 | Via | C, L, Zo, ressonância, T10-90, resistência, corrente, resistência térmica, N vias |
 | Vias diferenciais / stub | Zdiff da via e comprimento máximo de stub pela taxa |
@@ -57,6 +57,29 @@ de corrente) vale para todas, como no Saturn.
 
 Onde o Saturn tem bug (resultado que depende da ordem dos cliques, unidade
 misturada), o comportamento escolhido está comentado no código.
+
+## Crosstalk
+
+O Saturn tem uma calculadora de crosstalk escondida ("Unsupported") que o
+próprio fabricante diz não confiar. A do Titan foi feita do zero pela teoria de
+linhas acopladas:
+
+1. impedâncias e permissividades dos modos par e ímpar: Kirschning & Jansen
+   (microstrip) e Cohn (stripline), com correção de espessura do cobre;
+2. L, Lm, C, Cm exatos a partir dos modos;
+3. tensão na vítima calculada exatamente (linha sem perdas, todas as
+   reflexões), para qualquer impedância de driver e receptor (casado, aberto,
+   ohms), além das estimativas clássicas Kb e Kf.
+
+Conferência:
+
+| Contra | Resultado |
+|---|---|
+| Solver de campo 2D atlc (diferenças finitas), 100 geometrias | Kb dentro de ~7 % com acoplamento forte (S/h ≤ 0,8); em pares afastados o erro absoluto do Kb é < 0,005 |
+| ngspice (linhas acopladas discretizadas) | NEXT dentro de 1,5 %, FEXT dentro de 4 %, inclusive com driver de 25 Ω e receptor aberto |
+
+Fora da faixa validada (trilha muito estreita com cobre muito grosso, T/W > 0,25)
+o erro em Z pode passar de 10 %. Perdas e dispersão em frequência não entram.
 
 ## Como o código é organizado
 

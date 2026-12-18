@@ -16,6 +16,7 @@ from . import (
     bandwidth,
     conductor_properties,
     conversion,
+    crosstalk,
     differential,
     embedded_resistor,
     fusing,
@@ -145,10 +146,42 @@ def _diff_pair(v, o):
     ]
 
 
+def _ohms_or_matched(text: str, label: str) -> float | None:
+    """'Z0' = casado (None), 'aberto' = alta impedância, senão número em ohms."""
+    t = text.strip().lower()
+    if t in ("z0", "casado", ""):
+        return None
+    if t in ("aberto", "open", "inf"):
+        return 1e12
+    try:
+        return float(t.replace(",", "."))
+    except ValueError:
+        raise ValueError(f"valor inválido em “{label}” (use Z0, aberto ou ohms)") from None
+
+
 def _crosstalk(v, o):
-    r = differential.crosstalk(v["ct"] == "Stripline", v["s"], v["h"], v["h1"], v["h2"], o.substrate_er,
-                               v["v"], v["l"], v["tr"])
-    return [("Coeficiente de acoplamento", f"{r['coefficient_db']:.5f} dB"), ("Tensão acoplada", f"{r['coupled_v']:.5f} V")]
+    stripline = v["tipo"] == "stripline"
+    t = oz_to_mil(o.base_copper_oz) if stripline else o.total_copper_mil  # interna sem plating
+    r = crosstalk.crosstalk(
+        v["tipo"], v["w"], v["s"], v["h"], t, o.substrate_er, v["l"], v["tr"], v["v"],
+        _ohms_or_matched(v["rs"], "Driver"), _ohms_or_matched(v["rl"], "Receptor"),
+    )
+    pct = lambda x: f"{x:+.4f} V  ({100 * x / v['v']:+.2f} %)"  # noqa: E731
+    return [
+        ("NEXT (ponta próxima da vítima)", pct(r["next_v"])),
+        ("FEXT (ponta distante da vítima)", pct(r["fext_v"]) + ("  (stripline: ~0)" if stripline else "")),
+        ("", ""),
+        ("Kb (NEXT saturado, casado)", f"{r['kb']:.4f}"),
+        ("Kf (FEXT, casado)", f"{r['kf']:+.4f}"),
+        ("Comprimento de saturação", mil(r["lsat_mil"])),
+        ("Atraso do trecho / defasagem dos modos", f"{r['td_ns'] * 1000:.1f} ps / {r['skew_ns'] * 1000:.1f} ps"),
+        ("", ""),
+        ("Zpar / Zímpar", f"{r['z_even']:.2f} / {r['z_odd']:.2f} Ω"),
+        ("Z0 de cada trilha / Zdiff", f"{r['z0']:.2f} / {r['z_diff']:.2f} Ω"),
+        ("Er efetivo par / ímpar", f"{r['er_even']:.3f} / {r['er_odd']:.3f}"),
+        ("Lm/L, Cm/C", f"{r['kl']:.4f}, {r['kc']:.4f}"),
+        ("Cobre usado", mil(t)),
+    ]
 
 
 def _bandwidth(v, o):
@@ -490,12 +523,17 @@ TABS = [
                          ("tol", "Tolerância ± (%)", "12.5", [show_default(x) for x in differential.TOLERANCES_PCT])],
      _diff_pair, "Int Sym e broadside: H = plano a plano (broadside: S = separação vertical). Int Asym: H1 abaixo, "
      "H2 acima. Embed: H1 = altura do condutor, H2 = dielétrico total. Fórmulas válidas em 0,1 < W/H, S/H < 3."),
-    ("Crosstalk (não suportado)", [("ct", "Condutor", "Microstrip", ["Microstrip", "Stripline"]),
-                                   ("s", "Espaçamento S (mil)", 10.0), ("h", "Altura H (mil)", 30.0),
-                                   ("h1", "H1 (mil, stripline)", 20.0), ("h2", "H2 (mil, stripline)", 10.0),
-                                   ("v", "Tensão (V)", 5.0), ("l", "Comprimento acoplado (mil)", 250.0),
-                                   ("tr", "Tempo de subida (ns)", 1.0)],
-     _crosstalk, "Reproduz a calculadora 'Unsupported' do Saturn, cuja fórmula nem o Saturn garante."),
+    ("Crosstalk (NEXT / FEXT)", [("tipo", "Geometria", "microstrip", ["microstrip", "stripline"]),
+                                 ("w", "Largura W (mil)", 6.0), ("s", "Espaçamento S, borda a borda (mil)", 6.0),
+                                 ("h", "H: dielétrico (microstrip) ou plano a plano (stripline), mil", 5.0),
+                                 ("l", "Comprimento acoplado (mil)", 2000.0),
+                                 ("tr", "Tempo de subida da agressora (ns)", 0.5),
+                                 ("v", "Amplitude do sinal na agressora (V)", 3.3),
+                                 ("rs", "Driver (Ω, Z0 = casado)", "Z0"),
+                                 ("rl", "Receptor (Ω, Z0 = casado, ou aberto)", "Z0")],
+     _crosstalk, "Duas trilhas paralelas, driver e receptor iguais nas duas. Modos par/ímpar por Kirschning & "
+     "Jansen (microstrip) e Cohn (stripline, trilhas centradas); picos exatos da linha sem perdas, com "
+     "todas as reflexões. Conferido contra solver de campo (atlc) e simulação SPICE. Er e cobre vêm das opções."),
     ("Banda / compr. máx.", [("im", "Entrada", "tempo de subida", ["tempo de subida", "frequência"]),
                              ("tr", "Tempo de subida (ns)", 1.0), ("f", "Frequência (MHz)", 100.0),
                              ("sr", "Fator de Sr", "0.25", [show_default(x) for x in bandwidth.SR_FACTORS]),
