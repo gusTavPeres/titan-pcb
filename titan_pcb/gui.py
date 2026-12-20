@@ -12,6 +12,46 @@ from tkinter import ttk
 from . import __version__, forms
 
 
+_ANCHOR = {"start": "sw", "middle": "s", "end": "se"}
+
+
+def draw_figure(canvas: tk.Canvas, fig) -> None:
+    """Traça uma drawing.Figure numa tk.Canvas, escalada para caber."""
+    canvas.delete("all")
+    if fig is None:
+        return
+    cw, ch = canvas.winfo_width(), canvas.winfo_height()
+    if cw < 20 or ch < 20:
+        cw, ch = fig.width, fig.height
+    s = min(cw / fig.width, ch / fig.height)
+    ox = (cw - fig.width * s) / 2
+
+    def pts(points):
+        return [c for x, y in points for c in (ox + x * s, y * s)]
+
+    for it in fig.items:
+        kind = it[0]
+        if kind == "rect":
+            _, x, y, w, h, fill, stroke, width = it
+            canvas.create_rectangle(ox + x * s, y * s, ox + (x + w) * s, (y + h) * s, fill=fill or "",
+                                    outline=stroke or "", width=width * s if stroke else 0)
+        elif kind == "poly":
+            _, p, fill, stroke, width = it
+            canvas.create_polygon(pts(p), fill=fill or "", outline=stroke or "", width=width * s if stroke else 0)
+        elif kind == "line":
+            _, p, color, width, dash = it
+            canvas.create_line(pts(p), fill=color, width=max(width * s, 1),
+                               dash=tuple(max(1, round(d * s)) for d in dash) if dash else None)
+        elif kind == "circle":
+            _, cx, cy, r, fill, stroke, width = it
+            canvas.create_oval(ox + (cx - r) * s, (cy - r) * s, ox + (cx + r) * s, (cy + r) * s, fill=fill or "",
+                               outline=stroke or "", width=width * s if stroke else 0)
+        elif kind == "text":
+            _, x, y, text, color, size, anchor, bold = it
+            canvas.create_text(ox + x * s, y * s + 0.25 * size * s, text=text, fill=color, anchor=_ANCHOR[anchor],
+                               font=("Sans", -max(7, round(size * s)), "bold" if bold else "normal"))
+
+
 def _field(parent, label, default, choices, on_change, row):
     text = ttk.Label(parent, text=label)
     text.grid(row=row, column=0, sticky="w", pady=3, padx=(0, 10))
@@ -42,9 +82,14 @@ class CalcTab(ttk.Frame):
         self.out = ttk.Label(box, font="TkFixedFont", justify="left", anchor="nw")
         self.out.pack(anchor="w")
         if note:
-            ttk.Label(self, text=note, foreground="#666", wraplength=640, justify="left").grid(
+            ttk.Label(self, text=note, foreground="#666", wraplength=420, justify="left").grid(
                 row=2, column=0, sticky="w", pady=(12, 0))
-        self.columnconfigure(0, weight=1)
+        self.fig = None
+        self.canvas = tk.Canvas(self, background="white", highlightthickness=0, width=460, height=300)
+        self.canvas.grid(row=0, column=1, rowspan=3, sticky="nsew", padx=(18, 0))
+        self.canvas.bind("<Configure>", lambda _e: draw_figure(self.canvas, self.fig))
+        self.columnconfigure(1, weight=1, minsize=440)
+        self.rowconfigure(2, weight=1)
 
     def set_units(self, metric: bool) -> None:
         """Troca o rótulo e converte os comprimentos já digitados."""
@@ -58,10 +103,13 @@ class CalcTab(ttk.Frame):
     def refresh(self) -> None:
         try:
             texts = {k: v.get() for k, v in self.vars.items()}
-            rows = forms.calculate(self.index, texts, self.app.options())
+            rows, self.fig = forms.calculate_with_figure(self.index, texts, self.app.options())
         except forms.ERRORS as e:
             self.out.configure(text=f"⚠ {e}", foreground="#b00020")
+            self.fig = None
+            draw_figure(self.canvas, None)
             return
+        draw_figure(self.canvas, self.fig)
         width = max(len(label) for label, _ in rows)
         self.out.configure(text="\n".join(f"{a:<{width}}   {b}" for a, b in rows), foreground="")
 
@@ -97,8 +145,16 @@ class App(ttk.Frame):
         root.title(f"Titan PCB {__version__}")
         self.pack(fill="both", expand=True)
 
-        side = ttk.LabelFrame(self, text="Opções", padding=10)
-        side.pack(side="left", fill="y", padx=(0, 8))
+        # ponytail: lista lateral em vez de ttk.Notebook (as abas não cabem na largura);
+        # as Opções são a primeira página da lista, como no app Toga, para sobrar lugar à figura
+        self.nav = tk.Listbox(self, exportselection=False, activestyle="none", width=30)
+        self.nav.pack(side="left", fill="y", padx=(0, 8))
+        body = ttk.Frame(self)
+        body.pack(side="left", fill="both", expand=True)
+        body.rowconfigure(0, weight=1)
+        body.columnconfigure(0, weight=1)
+
+        side = ttk.Frame(body, padding=14)
         self.opts = {
             key: _field(side, label, default, choices[0] if choices else None, self.refresh_all, i)
             for i, (key, label, default, *choices) in enumerate(forms.OPTION_FIELDS)
@@ -110,20 +166,14 @@ class App(ttk.Frame):
         self.copper_info = ttk.Label(side, foreground="#666")
         self.copper_info.grid(row=len(self.opts), column=0, columnspan=2, sticky="w", pady=(10, 0))
 
-        # ponytail: lista lateral em vez de ttk.Notebook (18 abas não cabem na largura)
-        self.nav = tk.Listbox(self, exportselection=False, activestyle="none", width=26)
-        self.nav.pack(side="left", fill="y", padx=(0, 8))
-        body = ttk.Frame(self)
-        body.pack(side="left", fill="both", expand=True)
-        body.rowconfigure(0, weight=1)
-        body.columnconfigure(0, weight=1)
         self.tabs = [CalcTab(body, self, i) for i in range(len(forms.TABS))]
-        self.pages = self.tabs + [TablesTab(body)]
-        for title, page in zip([t[0] for t in forms.TABS] + ["Tabelas mecânicas"], self.pages):
+        self.pages = [side] + self.tabs + [TablesTab(body)]
+        titles = ["⚙ Opções (cobre, substrato, unidades)"] + [t[0] for t in forms.TABS] + ["Tabelas mecânicas"]
+        for title, page in zip(titles, self.pages):
             self.nav.insert("end", title)
             page.grid(row=0, column=0, sticky="nsew")
         self.nav.bind("<<ListboxSelect>>", lambda _: self.select(self.nav.curselection()[0]))
-        self.select(0)
+        self.select(1)
         self.refresh_all()
 
     def select(self, index: int) -> None:
@@ -156,7 +206,7 @@ class App(ttk.Frame):
 
 def main() -> int:
     root = tk.Tk()
-    root.minsize(980, 560)
+    root.minsize(1180, 640)
     ttk.Style(root).theme_use("clam")
     App(root)
     root.mainloop()

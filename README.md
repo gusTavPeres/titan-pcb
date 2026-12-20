@@ -26,6 +26,17 @@ Baixe na página de [Releases](https://github.com/gusTavPeres/titan-pcb/releases
 **Atualizar:** instale o arquivo da versão nova por cima; as configurações e
 o atalho continuam. O app mostra um botão quando sai versão nova no GitHub.
 
+## Figuras
+
+Cada calculadora desenha, com os números que você digitou, o que está sendo
+decidido: cortes transversais em escala com as cotas (trilhas, planos, vias,
+pads, espiral do indutor), esquemas com os valores calculados (atenuadores,
+divisores, LED, cristal) e gráficos com o ponto de operação marcado (NEXT/FEXT
+no tempo, corrente × largura, Xc/Xl × frequência, impedância do PDN). A figura
+acompanha a digitação, em mil ou mm, no PC e no celular.
+
+![Algumas figuras do Titan PCB](docs/figuras.png)
+
 ## Calculadoras
 
 Todas recalculam enquanto você digita. O painel **Opções** (cobre base e
@@ -97,6 +108,7 @@ retorno de corrente por plano ideal (sem ressonância de plano nem vias).
 ```
 titan_pcb/            os cálculos (uma calculadora por módulo, só stdlib) + CLI
 titan_pcb/forms.py    as páginas: campos, padrões e como mostrar o resultado
+titan_pcb/figures*.py uma figura por página (drawing.py: primitivas, SVG e gráficos)
 titan_pcb/gui.py      interface Tkinter (pip)
 titan_pcb_app/        interface Toga: o mesmo app no Windows, Linux e Android
 tests/                valores de referência lidos do Saturn V8.48

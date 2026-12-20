@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.0 (2026-12-19)
+
+- Figuras em todas as calculadoras, desenhadas com os valores digitados:
+  cortes em escala com cotas, esquemas com os valores calculados e gráficos com
+  o ponto de operação. Mesmo desenho no Tkinter, no app (Windows, Linux,
+  Android) e em SVG (`titan_pcb.drawing`).
+- Interface Tkinter: Opções viram a primeira página da lista, para caber a figura.
+- Autoteste do app também confere o desenho das figuras.
+
 ## 1.4.0 (2026-12-18)
 
 - Unidades mil ou mm (opção global); trocar converte o que já foi digitado.

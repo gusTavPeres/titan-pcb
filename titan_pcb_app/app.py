@@ -14,18 +14,78 @@ import textwrap
 import webbrowser
 
 import toga
+from toga.fonts import BOLD as FONT_BOLD
+from toga.fonts import SANS_SERIF, Font
 from toga.style.pack import BOLD, COLUMN
 
-from titan_pcb import __version__, forms, update
+from titan_pcb import __version__, figures, forms, update
 
 TABLES_PAGE = "Tabelas mecânicas"
 OPTIONS_PAGE = "Opções (cobre, substrato, ambiente)"
 GREY, RED = "#666666", "#b00020"
+FIG_HEIGHT = 280  # altura da figura (px); a largura acompanha a tela
 WRAP = 44  # ponytail: Label não quebra linha sozinho no GTK; 44 colunas cabem num celular
 
 
 def _wrap(text: str) -> str:
     return textwrap.fill(text, WRAP)
+
+
+def draw_figure(canvas: toga.Canvas, fig, width: float, height: float) -> None:
+    """Traça uma drawing.Figure na toga.Canvas (API no estilo do canvas do HTML5)."""
+    # ponytail: na Toga 0.6 `canvas.clear()` é o do widget (filhos); o desenho fica
+    # registrado em root_state.drawing_actions e não há clear público para ele.
+    canvas.root_state.drawing_actions.clear()
+    canvas.redraw()
+    if fig is None or width < 20 or height < 20:
+        return
+    s = min(width / fig.width, height / fig.height)
+    ox = (width - fig.width * s) / 2
+    canvas.begin_path()
+    canvas.rect(0, 0, width, height)
+    canvas.fill(color="#ffffff")
+
+    def path(points, close=False):
+        canvas.begin_path()
+        canvas.move_to(ox + points[0][0] * s, points[0][1] * s)
+        for x, y in points[1:]:
+            canvas.line_to(ox + x * s, y * s)
+        if close:
+            canvas.close_path()
+
+    def paint(fill, stroke, width_):
+        if fill:
+            canvas.fill(color=fill)
+        if stroke:
+            canvas.stroke(color=stroke, line_width=max(width_ * s, 0.8))
+
+    for it in fig.items:
+        kind = it[0]
+        if kind == "rect":
+            _, x, y, w, h, fill, stroke, width_ = it
+            canvas.begin_path()
+            canvas.rect(ox + x * s, y * s, w * s, h * s)
+            paint(fill, stroke, width_)
+        elif kind == "poly":
+            _, p, fill, stroke, width_ = it
+            path(p, close=True)
+            paint(fill, stroke, width_)
+        elif kind == "line":
+            _, p, color, width_, dash = it
+            path(p)
+            canvas.stroke(color=color, line_width=max(width_ * s, 0.8), line_dash=[d * s for d in dash] if dash else None)
+        elif kind == "circle":
+            _, cx, cy, r, fill, stroke, width_ = it
+            canvas.begin_path()
+            canvas.arc(ox + cx * s, cy * s, r * s)
+            paint(fill, stroke, width_)
+        elif kind == "text":
+            _, x, y, text, color, size, anchor, bold = it
+            font = Font(SANS_SERIF, max(6.0, size * s * 0.8), weight=FONT_BOLD if bold else "normal")
+            tw = canvas.measure_text(text, font)[0] if anchor != "start" else 0
+            canvas.fill_style = color
+            canvas.fill_text(text, ox + x * s - (tw / 2 if anchor == "middle" else tw if anchor == "end" else 0), y * s,
+                             font=font)
 
 
 def _selftest_requested() -> tuple[bool, str | None]:
@@ -185,14 +245,28 @@ class TitanPCB(toga.App):
         texts = forms.convert_lengths(fields, _defaults(fields), True) if self.metric else _defaults(fields)
         result = toga.Box(direction=COLUMN, margin_top=14)
         self.results[title] = result
+        canvas = toga.Canvas(height=FIG_HEIGHT, margin_top=12)
+        state = {"fig": None, "size": (0, 0)}
+
+        def resized(widget, width, height, **kw):
+            state["size"] = (width, height)
+            draw_figure(canvas, state["fig"], width, height)
+
+        canvas.on_resize = resized
 
         def refresh():
             result.clear()
             try:
-                rows = forms.calculate(index, texts, self.options())
+                rows, state["fig"] = forms.calculate_with_figure(index, texts, self.options())
             except forms.ERRORS as e:
                 result.add(toga.Label(_wrap(f"⚠ {e}"), color=RED))
+                state["fig"] = None
+                draw_figure(canvas, None, *state["size"])
                 return
+            try:
+                draw_figure(canvas, state["fig"], *state["size"])
+            except Exception as e:  # a figura nunca derruba a página; o autoteste pega o "⚠"
+                result.add(toga.Label(_wrap(f"⚠ figura: {e}"), color=RED))
             for label, value in rows:
                 if label:
                     result.add(toga.Label(label, color=GREY, margin_top=6))
@@ -207,7 +281,8 @@ class TitanPCB(toga.App):
 
         form, widgets, labels = _form(fields, texts, typed, self.metric)
         self.unit_forms.append((fields, texts, widgets, labels, refresh))
-        body = toga.Box(children=[form, result], direction=COLUMN, margin=12)
+        children = [form, canvas, result] if title in figures.FIGURES else [form, result]
+        body = toga.Box(children=children, direction=COLUMN, margin=12)
         if note:
             body.add(toga.Label(_wrap(note), color=GREY, margin_top=14))
         return toga.ScrollContainer(content=body, horizontal=False, flex=1), refresh

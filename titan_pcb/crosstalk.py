@@ -191,6 +191,7 @@ def crosstalk(
     voltage_v: float = 1.0,
     r_source: float | None = None,
     r_load: float | None = None,
+    waveforms: bool = False,
 ) -> dict[str, float]:
     """NEXT e FEXT na vítima para um degrau (rampa 0–100 % em risetime_ns) na agressora.
 
@@ -201,6 +202,8 @@ def crosstalk(
     next_v/fext_v são os picos EXATOS da linha sem perdas (modos par/ímpar com
     todas as reflexões); kb/kf e next_est_v/fext_est_v são as estimativas de
     primeira ordem para terminações casadas. Tensões em V, tempos em ns, mil.
+    Com waveforms=True também t_ns/near_v/far_v (exatos: a soma de rampas é
+    linear por partes, então os pontos de quebra bastam).
     """
     if kind == "microstrip":
         m = coupled_microstrip(w, s, h, t, er)
@@ -253,7 +256,18 @@ def crosstalk(
         "next_v": _peak([(d, a) for d, a in ne] + [(d, -a) for d, a in no], risetime_ns),
         "fext_v": _peak([(d, a) for d, a in fe] + [(d, -a) for d, a in fo], risetime_ns),
         "skew_ns": length_mil * abs(1 / ve - 1 / vo),
-    }
+    } | (_sampled(ne, no, fe, fo, risetime_ns, 6 * max(tde, tdo) + 3 * risetime_ns) if waveforms else {})
+
+
+def _sampled(ne, no, fe, fo, tr: float, t_end: float) -> dict:
+    near = [(d, a) for d, a in ne] + [(d, -a) for d, a in no]
+    far = [(d, a) for d, a in fe] + [(d, -a) for d, a in fo]
+    times = sorted({0.0, t_end} | {d for d, _ in near + far if d <= t_end} | {d + tr for d, _ in near + far if d + tr <= t_end})
+
+    def at(waves, t):
+        return sum(a * min(max((t - d) / tr, 0.0), 1.0) for d, a in waves)
+
+    return {"t_ns": times, "near_v": [at(near, t) for t in times], "far_v": [at(far, t) for t in times]}
 
 
 # ================================================== com perdas e dispersão

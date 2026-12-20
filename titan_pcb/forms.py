@@ -34,6 +34,7 @@ from . import (
     wavelength,
 )
 from . import conductor_impedance as ci
+from . import figures
 from .constants import BASE_COPPER_OZ, MIL_TO_MM, PLATING_OZ, StackupOptions, oz_to_mil
 from .er_effective import calc_er_effective
 
@@ -165,21 +166,32 @@ def _ohms_or_matched(text: str, label: str) -> float | None:
         raise ValueError(f"valor inválido em “{label}” (use Z0, aberto ou ohms)") from None
 
 
+_LAST_XT: dict | None = None  # último crosstalk calculado (com formas de onda), para a figura
+
+
+def last_crosstalk() -> dict | None:
+    return _LAST_XT
+
+
 def _crosstalk(v, o):
     stripline = v["tipo"] == "stripline"
     t = oz_to_mil(o.base_copper_oz) if stripline else o.total_copper_mil  # interna sem plating
     args = (v["tipo"], v["w"], v["s"], v["h"], t, o.substrate_er, v["l"], v["tr"], v["v"],
             _ohms_or_matched(v["rs"], "Driver"), _ohms_or_matched(v["rl"], "Receptor"))
-    r = crosstalk.crosstalk(*args)
+    global _LAST_XT
+    r = crosstalk.crosstalk(*args, waveforms=True)
+    _LAST_XT = {**r, "_t": t}
     pct = lambda x: f"{x:+.4f} V  ({100 * x / v['v']:+.2f} %)"  # noqa: E731
     if v["perdas"] == "sim":
         if not 0 <= v["tand"] < 1 or v["rug"] < 0:
             raise ValueError("tanδ deve estar entre 0 e 1 e a rugosidade ≥ 0")
-        x = crosstalk.crosstalk_lossy(*args, tand=v["tand"], roughness_um=v["rug"])
+        x = crosstalk.crosstalk_lossy(*args, tand=v["tand"], roughness_um=v["rug"], waveforms=True)
+        _LAST_XT.update(t_ns=x["t_ns"], near_v=x["near_v"], far_v=x["far_v"], lossy_next_v=x["next_v"])
         rows = [
-            ("NEXT com perdas", pct(x["next_v"]) + f"   (sem perdas {r['next_v']:+.4f})"),
-            ("FEXT com perdas", pct(x["fext_v"]) + f"   (sem perdas {r['fext_v']:+.4f})"),
-            ("Subida que chega na ponta distante", f"{x['far_risetime_ns'] * 1000:.0f} ps (10–90 %)"),
+            ("NEXT com perdas", pct(x["next_v"])),
+            ("FEXT com perdas", pct(x["fext_v"])),
+            ("  sem perdas: NEXT / FEXT", f"{r['next_v']:+.4f} / {r['fext_v']:+.4f} V"),
+            ("Subida na ponta distante", f"{x['far_risetime_ns'] * 1000:.0f} ps (10–90 %)"),
         ]
     else:
         rows = [
@@ -745,17 +757,34 @@ def convert_lengths(fields, texts: dict[str, str], to_metric: bool) -> dict[str,
     return out
 
 
-def calculate(index: int, texts: dict[str, str], opts: StackupOptions) -> list[tuple[str, str]]:
-    """Roda a calculadora TABS[index]; erros de entrada sobem como ERRORS.
-
-    Os textos estão na unidade das opções; o cálculo é sempre em mil.
-    """
+def _values_in_mil(index: int, texts: dict[str, str], opts: StackupOptions) -> dict:
     global _METRIC
-    _, fields, compute, _ = TABS[index]
+    fields = TABS[index][1]
     v = parse_values(fields, texts)
     _METRIC = opts.units == "metric"
     if _METRIC:
         for key, label, *_ in fields:
             if is_length(label):
                 v[key] = v[key] / MIL_TO_MM
-    return compute(v, opts)
+    return v
+
+
+def calculate(index: int, texts: dict[str, str], opts: StackupOptions) -> list[tuple[str, str]]:
+    """Roda a calculadora TABS[index]; erros de entrada sobem como ERRORS.
+
+    Os textos estão na unidade das opções; o cálculo é sempre em mil.
+    """
+    return TABS[index][2](_values_in_mil(index, texts, opts), opts)
+
+
+def calculate_with_figure(index: int, texts: dict[str, str], opts: StackupOptions):
+    """(linhas, figura ou None): a figura ilustra o cálculo com os mesmos valores."""
+    v = _values_in_mil(index, texts, opts)
+    rows = TABS[index][2](v, opts)
+    draw = figures.FIGURES.get(TABS[index][0])
+    if draw is None:
+        return rows, None
+    try:
+        return rows, draw(v, opts, rows)
+    except Exception:  # ponytail: um bug de desenho não pode derrubar a página; tests/test_figures.py cobre
+        return rows, None
