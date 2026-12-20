@@ -208,13 +208,15 @@ def test_spacing_above_500v():
         spacing.spacing_mil("> 500V", "B1 - Bare PCB", 400)
 
 
-def test_gui_all_tabs_compute():
+def test_gui_all_tabs_compute(tmp_path, monkeypatch):
     tk = pytest.importorskip("tkinter")
-    from titan_pcb import forms, gui
+    from titan_pcb import forms, gui, i18n
     try:
         root = tk.Tk()
     except tk.TclError:
         pytest.skip("sem display")
+    monkeypatch.setattr(gui, "SETTINGS", tmp_path / "settings.json")
+    i18n.set_language("pt")
     try:
         app = gui.App(root)
         for tab in app.tabs:
@@ -224,18 +226,29 @@ def test_gui_all_tabs_compute():
         app.tabs[0].vars["w"].set("abc")
         assert app.tabs[0].out.cget("text").startswith("⚠")
         # trocar o substrato muda o Er de todas as abas
-        app.material.set(forms.MATERIALS[1]["name"])
+        app.opts["material"].set(forms.MATERIALS[1]["name"])
         assert app.options().substrate_er == forms.MATERIALS[1]["er"]
         # mil -> mm converte o digitado e o resultado não muda
         app.tabs[0].vars["w"].set("17")
         app.opts["units"].set("mm")
         assert app.tabs[0].vars["w"].get() == "0.4318"
-        assert "mm" in app.tabs[0].vars["w"].label_widget.cget("text")
-        app.material.set(forms.MATERIALS[0]["name"])
+        assert "mm" in app.tabs[0].vars["w"].label.cget("text")
+        app.opts["material"].set(forms.MATERIALS[0]["name"])
         assert "3.2802" in app.tabs[0].out.cget("text")
         app.opts["units"].set("mil")
         assert app.tabs[0].vars["w"].get() == "17"
+        # inglês: a janela é refeita, o digitado e as escolhas continuam, e a escolha fica gravada
+        app.tabs[3].vars["perdas"].set("não")
+        app.opts["lang"].set("English")
+        root.update()
+        app = next(w for w in root.winfo_children() if isinstance(w, gui.App))
+        assert app.tabs[0].vars["w"].get() == "17" and app.tabs[3].vars["perdas"].get() == "não"
+        assert app.tabs[3].vars["perdas"].var.get() == "no"
+        assert app.tabs[0].out.cget("text").startswith("Effective Er")
+        assert app.nav.get(2) == "Impedance"
+        assert i18n.saved_language(gui.SETTINGS) == "en"
     finally:
+        i18n.set_language("pt")
         root.destroy()
 
 

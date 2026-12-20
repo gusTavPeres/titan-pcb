@@ -9,6 +9,12 @@ from . import padstack, planar_inductor
 from .constants import MIL_TO_MM
 from .drawing import ACCENT, AIR, COPPER, COPPER_DARK, DIELECTRIC, DIELECTRIC_EDGE, DIM, GOOD, INK, MUTED, PLANE, Figure
 from .figures import W, Section, _headline, length_label
+from .i18n import tr
+
+
+def _forms():
+    from . import forms  # ponytail: forms importa as figuras; import tardio evita o ciclo
+    return forms
 
 TRACE = "#e3a86b"  # trilha clara, para separar do pad
 PIN = "#9aa3ad"
@@ -57,11 +63,11 @@ def _pad_through(v, o, rows):
     c = size / 2
 
     # vista da camada (externa ou sinal interno): pad e furo
-    fig.text(114, 42, "camada externa" if plated else "sinal interno", INK, 11, "middle", True)
+    fig.text(114, 42, tr("camada externa" if plated else "sinal interno"), INK, 11, "middle", True)
     _ring_circle(left, c, c, pad, 1.5, fill=COPPER, stroke=COPPER_DARK)
     _ring_circle(left, c, c, hole, 1.5, fill=AIR, stroke=INK if plated else MUTED, width=1.0)
     # plano interno: isolação (e alívio térmico se metalizado)
-    fig.text(326, 42, "plano interno" + (": alívio térmico" if plated else ": isolação"), INK, 11, "middle", True)
+    fig.text(326, 42, tr("plano interno: alívio térmico" if plated else "plano interno: isolação"), INK, 11, "middle", True)
     right.box(0, 0, size, size, PLANE)
     _ring_circle(right, c, c, plane, 1.5, fill=DIELECTRIC, stroke=DIELECTRIC_EDGE)
     if plated:
@@ -73,12 +79,12 @@ def _pad_through(v, o, rows):
 
     # cotas empilhadas embaixo de cada vista
     yb = boxes[0][1] + boxes[0][3]
-    dims_l = [(hole, f"furo Ø{L(hole)}"), (pad, f"pad Ø{L(pad)}")]
+    dims_l = [(hole, tr("furo Ø{d}", d=L(hole))), (pad, tr("pad Ø{d}", d=L(pad)))]
     if plated:
-        dims_r = [(r["thermal_inner_diameter"], f"Ø interno {L(r['thermal_inner_diameter'])}"),
-                  (r["thermal_outer_diameter"], f"Ø externo {L(r['thermal_outer_diameter'])}")]
+        dims_r = [(r["thermal_inner_diameter"], tr("Ø interno {d}", d=L(r["thermal_inner_diameter"]))),
+                  (r["thermal_outer_diameter"], tr("Ø externo {d}", d=L(r["thermal_outer_diameter"])))]
     else:
-        dims_r = [(plane, f"isolação Ø{L(plane)}")]
+        dims_r = [(plane, tr("isolação Ø{d}", d=L(plane)))]
     for sec, dims in ((left, dims_l), (right, dims_r)):
         for k, (d, label) in enumerate(dims):
             y = yb + 20 + 26 * k
@@ -86,16 +92,16 @@ def _pad_through(v, o, rows):
     if plated:  # largura do raio: cota no raio de baixo
         sw = r["spoke_width"]
         y = yb + 20 + 26 * 2
-        fig.text(right.x(c), y, f"raio (spoke) {L(sw)} × 4", DIM, 11, "middle")
+        fig.text(right.x(c), y, tr("raio (spoke) {w} × 4", w=L(sw)), DIM, 11, "middle")
         fig.line([(right.x(c - sw / 2), right.y(c + r["thermal_outer_diameter"] / 2)),
                   (right.x(c - sw / 2), y - 12)], DIM, 0.8, (2, 2))
         fig.line([(right.x(c + sw / 2), right.y(c + r["thermal_outer_diameter"] / 2)),
                   (right.x(c + sw / 2), y - 12)], DIM, 0.8, (2, 2))
-    fig.text(8, 18, ("metalizado" if plated else "não metalizado") + (f" · {v['type']}" if v["type"] != "Custom" else ""),
+    fig.text(8, 18, tr("metalizado" if plated else "não metalizado") + (f" · {v['type']}" if v["type"] != "Custom" else ""),
              INK, 12, "start", True)
-    _headline(fig, f"pad Ø{L(r['external_layer_pad'])}" if plated else f"isolação Ø{L(plane)}")
-    fig.note("vista de cima em escala" + (" · na camada externa o NP fica só com o furo" if not plated else
-                                          f" · anel {L(v['ring'])} · isolação {L(v['iso'])}"))
+    _headline(fig, tr("pad Ø{d}", d=L(r["external_layer_pad"])) if plated else tr("isolação Ø{d}", d=L(plane)))
+    fig.note(tr("vista de cima em escala · anel {ring} · isolação {iso}", ring=L(v["ring"]), iso=L(v["iso"])) if plated
+             else tr("vista de cima em escala · na camada externa o NP fica só com o furo"))
     return fig
 
 
@@ -112,17 +118,17 @@ def _bga_land(v, o, rows):
     c = size / 2
 
     # corte: esfera refundida molhando o land inteiro, sobre a placa
-    fig.text(109, 42, "de lado", INK, 11, "middle", True)
+    fig.text(109, 42, tr("de lado"), INK, 11, "middle", True)
     R, land_t = mm(ball) / 2, mm(0.035)
     land_y = mm(ball) * 1.12  # topo do land
     cy = land_y - math.sqrt(max(R * R - (mm(nom) / 2) ** 2, 0))
     _ring_circle(side, c, cy, 2 * R, fill="#d9dde2", stroke=MUTED, width=1.0)
     side.box(0, land_y + land_t, size, mm(ball) * 1.45 - land_y - land_t, DIELECTRIC, DIELECTRIC_EDGE)
     side.box(c - mm(nom) / 2, land_y, mm(nom), land_t, COPPER, COPPER_DARK, 2)
-    fig.text(side.x(c), side.y(cy) + 4, "esfera", MUTED, 10, "middle")
+    fig.text(side.x(c), side.y(cy) + 4, tr("esfera"), MUTED, 10, "middle")
 
     # vista de cima: projeção da esfera, faixa mín–máx do land e o nominal
-    fig.text(326, 42, "de cima", INK, 11, "middle", True)
+    fig.text(326, 42, tr("de cima"), INK, 11, "middle", True)
     _ring_circle(top, c, c, mm(ball), fill=None, stroke=MUTED, width=1.0)
     _ring_circle(top, c, c, mm(hi), fill="#efc9a0", stroke=COPPER_DARK, width=0.8)
     _ring_circle(top, c, c, mm(nom), fill=COPPER, stroke=None)
@@ -130,17 +136,18 @@ def _bga_land(v, o, rows):
     fig.line([(top.x(c - mm(ball) / 2), top.y(c)), (top.x(c + mm(ball) / 2), top.y(c))], MUTED, 0.6, (3, 3))
 
     yb = 196
-    dims = [(ball, f"esfera Ø{ball:.2f} mm"), (hi, f"land máx Ø{hi:.2f} mm"), (lo, f"land mín Ø{lo:.2f} mm")]
+    dims = [(ball, tr("esfera Ø{d} mm", d=f"{ball:.2f}")), (hi, tr("land máx Ø{d} mm", d=f"{hi:.2f}")),
+            (lo, tr("land mín Ø{d} mm", d=f"{lo:.2f}"))]
     for k, (d, label) in enumerate(dims):
         y = yb + 22 + 24 * k
         _hdim_px(fig, top.x(c - mm(d) / 2), top.x(c + mm(d) / 2), y, label, top.y(c))
-    fig.text(14, yb + 22, f"esfera Ø{ball:.2f} mm", MUTED, 11)
-    fig.text(14, yb + 42, f"land nominal Ø{nom:.2f} mm", COPPER_DARK, 11, "start", True)
-    fig.text(14, yb + 60, f"variação {lo:.2f} a {hi:.2f} mm", INK, 11)
-    fig.text(14, yb + 78, f"land/esfera = {nom / ball:.0%}", MUTED, 11)
-    fig.text(8, 18, f"BGA · esfera {ball:.2f} mm", INK, 12, "start", True)
+    fig.text(14, yb + 22, tr("esfera Ø{d} mm", d=f"{ball:.2f}"), MUTED, 11)
+    fig.text(14, yb + 42, tr("land nominal Ø{d} mm", d=f"{nom:.2f}"), COPPER_DARK, 11, "start", True)
+    fig.text(14, yb + 60, tr("variação {lo} a {hi} mm", lo=f"{lo:.2f}", hi=f"{hi:.2f}"), INK, 11)
+    fig.text(14, yb + 78, tr("land/esfera = {pct}", pct=f"{nom / ball:.0%}"), MUTED, 11)
+    fig.text(8, 18, tr("BGA · esfera {d} mm", d=f"{ball:.2f}"), INK, 12, "start", True)
     _headline(fig, f"land Ø{nom:.2f} mm")
-    fig.note("em escala · a IPC-7351A usa o maior valor da faixa")
+    fig.note(tr("em escala · a IPC-7351A usa o maior valor da faixa"))
     return fig
 
 
@@ -187,7 +194,7 @@ def _between(v, o, *, pad, hole, width, n, title, headline, ok, lines, pad_ok=No
             _ring_circle(sec, cx, cy, pad, fill=None, stroke=ACCENT, width=1.6)
     # distância centro a centro em cima
     y_top = sec.y(0) - 10
-    _hdim_px(fig, sec.x(c1), sec.x(c2), y_top, f"distância {L(d)}", sec.y(cy))
+    _hdim_px(fig, sec.x(c1), sec.x(c2), y_top, tr("distância {d}", d=L(d)), sec.y(cy))
     # cadeia S | W | S embaixo (só se a largura existe)
     y_ch = sec.y(hm) + 16
     if w_draw > 0:
@@ -222,12 +229,14 @@ def _between_th(v, o, rows):
     fn = padstack.conductor_between_th_pads if n == 1 else padstack.two_conductors_between_th_pads
     r = fn(v["d"], v["w"], v["s"], v["hole"], v["ar"])
     pad, ring, ok = r["max_pad_diameter"], r["annular_ring"], r["ring_ok"]
-    ring_txt = f"anel resultante {L(ring)} " + (f"≥ mínimo {L(v['ar'])}" if ok else f"< mínimo {L(v['ar'])}: não serve")
+    ring_txt = tr("anel resultante {ring} ≥ mínimo {min}" if ok else "anel resultante {ring} < mínimo {min}: não serve",
+                  ring=L(ring), min=L(v["ar"]))
     return _between(v, o, pad=pad, hole=v["hole"], width=v["w"], n=n,
-                    title=f"{n} condutor{'es' if n > 1 else ''} entre pads TH", headline=f"pad máx Ø{L(pad)}" if pad > 0 else "não cabe pad", ok=ok,
+                    title=tr("{n} condutores entre pads TH" if n > 1 else "{n} condutor entre pads TH", n=n),
+                    headline=tr("pad máx Ø{d}", d=L(pad)) if pad > 0 else tr("não cabe pad"), ok=ok,
                     lines=[(ring_txt, GOOD if ok else ACCENT),
-                           (f"S {L(v['s'])} · W {L(v['w'])} · furo {L(v['hole'])}", MUTED),
-                           ("círculo vermelho = furo + 2 × anel mínimo", MUTED)])
+                           (tr("S {s} · W {w} · furo {hole}", s=L(v["s"]), w=L(v["w"]), hole=L(v["hole"])), MUTED),
+                           (tr("círculo vermelho = furo + 2 × anel mínimo"), MUTED)])
 
 
 def _between_bga(v, o, rows):
@@ -237,11 +246,11 @@ def _between_bga(v, o, rows):
     fn = padstack.conductor_between_bga_pads if n == 1 else padstack.two_conductors_between_bga_pads
     w = fn(v["d"], v["land"], v["s"])["max_conductor_width"]
     ok = w > 0
-    first = (f"largura máxima {L(w)}" + (" por condutor" if n > 1 else "") if ok else
-             f"não cabe: distância ≤ land + {n + 1}·S")
+    first = (tr("largura máxima {w} por condutor" if n > 1 else "largura máxima {w}", w=L(w)) if ok else
+             tr("não cabe: distância ≤ land + {k}·S", k=n + 1))
     return _between(v, o, pad=v["land"], hole=None, width=w, n=n,
-                    title=f"{n} condutor{'es' if n > 1 else ''} entre lands BGA",
-                    headline=f"W máx {L(w)}" if ok else "não cabe", ok=ok, pad_ok=True,
+                    title=tr("{n} condutores entre lands BGA" if n > 1 else "{n} condutor entre lands BGA", n=n),
+                    headline=tr("W máx {w}", w=L(w)) if ok else tr("não cabe"), ok=ok, pad_ok=True,
                     lines=[(first, GOOD if ok else ACCENT), (f"land {L(v['land'])} · S {L(v['s'])}", MUTED)])
 
 
@@ -278,16 +287,16 @@ def _corner(v, o, rows):
     fig.text(x, 64, "diagonal", INK, 11)
     fig.text(x, 80, L(diag), ACCENT, 13, "start", True)
     fig.circle(x + 5, 112, 5, AIR, GOOD, 1.4)
-    fig.text(x + 16, 116, "broca mínima", INK, 11)
+    fig.text(x + 16, 116, tr("broca mínima"), INK, 11)
     fig.text(x + 16, 131, L(dmin * 1.0), GOOD, 12, "start", True)
     fig.circle(x + 5, 160, 5, "#f6e3e5", ACCENT, 1.2)
-    fig.text(x + 16, 164, "broca máxima", INK, 11)
+    fig.text(x + 16, 164, tr("broca máxima"), INK, 11)
     fig.text(x + 16, 179, L(dmax), ACCENT, 12, "start", True)
-    fig.text(x, 212, "folga no canto", MUTED, 11)
-    fig.text(x, 227, f"{L((dmin - diag) / 2)} a {L((dmax - diag) / 2)}", MUTED, 11)
-    fig.text(8, 18, f"pino {L(a)} × {L(b)}", INK, 12, "start", True)
-    _headline(fig, f"broca {L(dmin)} a {L(dmax)}")
-    fig.note("vista de cima em escala · broca = diagonal + 2 a 11 mil")
+    fig.text(x, 212, tr("folga no canto"), MUTED, 11)
+    fig.text(x, 227, tr("{lo} a {hi}", lo=L((dmin - diag) / 2), hi=L((dmax - diag) / 2)), MUTED, 11)
+    fig.text(8, 18, tr("pino {a} × {b}", a=L(a), b=L(b)), INK, 12, "start", True)
+    _headline(fig, tr("broca {lo} a {hi}", lo=L(dmin), hi=L(dmax)))
+    fig.note(tr("vista de cima em escala · broca = diagonal + 2 a 11 mil"))
     return fig
 
 
@@ -324,7 +333,7 @@ def _spiral(n_turns: int, sides: int, h0: float, pitch: float) -> list[tuple[flo
 def _planar(v, o, rows):
     metric = o.units == "metric"
     L = lambda mil: length_label(mil, metric)  # noqa: E731
-    n, w, s, dout, shape = int(v["n"]), v["w"], v["s"], v["d"], v["shape"]
+    n, w, s, dout, shape = int(v["n"]), v["w"], v["s"], v["d"], _forms().SHAPES[v["shape"]]
     r = planar_inductor.planar_inductor(n, w, s, dout, shape=shape)
     din = r["inner_diameter"]
     m = _SIDES[shape]
@@ -342,22 +351,21 @@ def _planar(v, o, rows):
     for y in (c - dout / 2, c + dout / 2):
         fig.line([(sec.x(c - 0.25 * dout), sec.y(y)), (xd - 4, sec.y(y))], DIM, 0.6)
     fig.dim(xd, sec.y(c - dout / 2), xd, sec.y(c + dout / 2), "")
-    fig.text(xd - 3, sec.y(c) - 4, "Ø ext", DIM, 10, "end")
+    fig.text(xd - 3, sec.y(c) - 4, tr("Ø ext"), DIM, 10, "end")
     if din * sec.s >= 16:  # vão central pequeno demais: o valor fica só na legenda
         fig.dim(sec.x(c), sec.y(c - din / 2), sec.x(c), sec.y(c + din / 2), "", color=ACCENT)
     # legenda à direita
     x = 296
     for k, (label, value, color) in enumerate([
-        ("espiras", f"{n}", INK), ("largura W", L(w), INK), ("espaçamento S", L(s), INK),
-        ("Ø externo", L(dout), DIM), ("Ø interno", L(din), ACCENT),
-        ("preenchimento", f"{r['fill_factor']:.3f}", MUTED),
+        (tr("espiras"), f"{n}", INK), (tr("largura W"), L(w), INK), (tr("espaçamento S"), L(s), INK),
+        (tr("Ø externo"), L(dout), DIM), (tr("Ø interno"), L(din), ACCENT),
+        (tr("preenchimento"), f"{r['fill_factor']:.3f}", MUTED),
     ]):
         fig.text(x, 58 + 38 * k, label, MUTED, 10)
         fig.text(x, 73 + 38 * k, value, color, 12, "start", True)
-    names = {"square": "quadrado", "hexagonal": "hexagonal", "octagonal": "octogonal", "circular": "circular"}
-    fig.text(8, 18, f"espiral {names[shape]}", INK, 12, "start", True)
+    fig.text(8, 18, tr("espiral {shape}", shape=tr(v["shape"])), INK, 12, "start", True)
     _headline(fig, f"L = {r['inductance_nh']:.4g} nH")
-    fig.note("vista de cima em escala · Mohan et al. (1999)")
+    fig.note(tr("vista de cima em escala · Mohan et al. (1999)"))
     return fig
 
 

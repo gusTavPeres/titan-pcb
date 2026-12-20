@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from . import conductor_properties
 from .constants import MIL_TO_MM, oz_to_mil
+from .i18n import tr
 from .drawing import (ACCENT, COPPER, COPPER_DARK, DIELECTRIC, DIELECTRIC_EDGE, DIM, INK, MUTED, PLANE,
                       SERIES, Figure, plot)
 
@@ -127,7 +128,7 @@ def _impedance(v, o, rows):
     fig.text(8, 18, kind, INK, 12, "start", True)
     zo = next((b for a, b in rows if a == "Zo"), "")
     _headline(fig, f"Zo = {zo}")
-    fig.note(f"Er {o.substrate_er:g} · cobre {L(t)} (em escala; o cobre tem espessura mínima visível)")
+    fig.note(tr("Er {er} · cobre {t} (em escala; o cobre tem espessura mínima visível)", er=f"{o.substrate_er:g}", t=L(t)))
     return fig
 
 
@@ -162,13 +163,13 @@ def _crosstalk(v, o, rows):
     sec.trapezoid(side + w + s, ty, w, w * 0.85, t)
     sec.hdim(side + w, side + w + s, ty + t, f"S {L(s)}", False, 10)
     label_y = sec.y(0) - 6  # acima do corte, fora do plano
-    fig.text(sec.x(side + w / 2), label_y, "agressora", ACCENT, 10, "middle")
-    fig.text(sec.x(side + 1.5 * w + s), label_y, "vítima", COPPER_DARK, 10, "middle")
+    fig.text(sec.x(side + w / 2), label_y, tr("agressora"), ACCENT, 10, "middle")
+    fig.text(sec.x(side + 1.5 * w + s), label_y, tr("vítima"), COPPER_DARK, 10, "middle")
     fig.text(12, 18, f"{v['tipo']} · W {L(w)} · H {L(h)}", INK, 11, "start", True)
-    fig.text(12, 168, f"Zpar {r['z_even']:.1f} Ω · Zímpar {r['z_odd']:.1f} Ω", MUTED, 10)
+    fig.text(12, 168, tr("Zpar {even} Ω · Zímpar {odd} Ω", even=f"{r['z_even']:.1f}", odd=f"{r['z_odd']:.1f}"), MUTED, 10)
     fig.text(12, 182, f"Kb {r['kb']:.3f} · Kf {r['kf']:+.3f}", MUTED, 10)
     if "lossy_next_v" in r:
-        fig.text(12, 196, "com perdas e dispersão", MUTED, 10)
+        fig.text(12, 196, tr("com perdas e dispersão"), MUTED, 10)
     tn, near, far = r["t_ns"], r["near_v"], r["far_v"]
     pn = max(range(len(near)), key=lambda i: abs(near[i]))
     pf = max(range(len(far)), key=lambda i: abs(far[i]))
@@ -181,7 +182,7 @@ def _crosstalk(v, o, rows):
     markers = [(tn[pn], near[pn], f"{near[pn]:+.3f} V", SERIES[1])]
     if abs(far[pf]) > 1e-4 * max(abs(v["v"]), 1e-9):  # stripline: FEXT ~ 0, sem marcador
         markers.append((tn[pf], far[pf], f"{far[pf]:+.3f} V", SERIES[0]))
-    plot(fig, (215, 42, 210, 228), series, xlabel="tempo (ns)", ylabel="tensão na vítima (V)",
+    plot(fig, (215, 42, 210, 228), series, xlabel=tr("tempo (ns)"), ylabel=tr("tensão na vítima (V)"),
          markers=markers, hlines=[(0, "", MUTED)], xlim=(0, t_end))
     return fig
 
@@ -210,8 +211,8 @@ def _conductor(v, o, rows):
     base_y = sec.hm * 0.7
     sec.band(base_y, sec.hm - base_y, DIELECTRIC, DIELECTRIC_EDGE)
     sec.trapezoid(sec.wm / 2 - width / 2, base_y - t, width, max(top, width * 0.2), t, min_px=6)
-    fig.text(14, 18, f"{'interna' if internal else 'externa'} · cobre {L(t)} · etch {o.etch_factor}", INK, 11, "start", True)
-    fig.text(89, 150, f"largura {L(width)}", DIM, 11, "middle")
+    fig.text(14, 18, tr("{layer} · cobre {t} · etch {etch}", layer=tr("interna" if internal else "externa"), t=L(t), etch=tr("nenhum") if o.etch_factor == "none" else o.etch_factor), INK, 11, "start", True)
+    fig.text(89, 150, tr("largura {w}", w=L(width)), DIM, 11, "middle")
     # curva corrente × largura com o ponto calculado
     widths = [max(t * 1.05, width * k / 20) for k in range(1, 41)]
     pts = []
@@ -226,9 +227,10 @@ def _conductor(v, o, rows):
         return fig
     xw = width * (MIL_TO_MM if metric else 1)
     plot(fig, (215, 34, 210, 196), [(f"+{o.temp_rise_c:g} °C", pts, SERIES[0])],
-         xlabel=f"largura ({'mm' if metric else 'mil'})", ylabel="corrente (A)",
+         xlabel=tr("largura ({unit})", unit="mm" if metric else "mil"), ylabel=tr("corrente (A)"),
          markers=[(xw, here, f"{here:.2f} A", ACCENT)])
-    fig.note(f"{ {'2152_mod': 'IPC-2152 c/ modificadores', '2152': 'IPC-2152', '2221': 'IPC-2221'}[o.ipc_version]} · ambiente {o.ambient_temp_c:g} °C")
+    norm = {"2152_mod": tr("IPC-2152 c/ modificadores"), "2152": "IPC-2152", "2221": "IPC-2221"}[o.ipc_version]
+    fig.note(tr("{norm} · ambiente {amb} °C", norm=norm, amb=f"{o.ambient_temp_c:g}"))
     return fig
 
 

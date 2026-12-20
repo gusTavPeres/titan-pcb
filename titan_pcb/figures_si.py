@@ -11,6 +11,7 @@ from .drawing import (ACCENT, AIR, COPPER, DIELECTRIC, DIELECTRIC_EDGE, DIM, GOO
                       PLANE, SERIES, Figure, fmt_tick, nice_ticks, plot)
 from .er_effective import calc_er_effective
 from .figures import W, Section, _headline, length_label
+from .i18n import tr
 
 PLANE_T = 1.4  # espessura desenhada dos planos (mil)
 OK_FILL, BAD_FILL = "#dcefe2", "#f6dde1"
@@ -96,19 +97,19 @@ def _er_eff(v, o, rows):
     sec.trapezoid(side, air - t, w, _etch_top(w, t, o), t)
     _hdim(fig, sec.x(side), sec.x(side + w), sec.y(air - t) - 12, f"W {L(w)}")
     _vdim(fig, sec.x(side + w + side * 0.15) + 8, sec.y(air), sec.y(air + h), f"H {L(h)}")
-    fig.text(84, sec.y(air + h + PLANE_T) + 18, f"ar acima · Er {er:g} abaixo", MUTED, 10, "middle")
+    fig.text(84, sec.y(air + h + PLANE_T) + 18, tr("ar acima · Er {er} abaixo", er=f"{er:g}"), MUTED, 10, "middle")
     # Er efetivo × frequência (dispersão), com a frequência digitada
     lo, hi = _decades(min(f, 10) if f > 0 else 10, max(f * 10, 1e5), 0)
     fs = [lo * (hi / lo) ** (k / 60) for k in range(61)]
     curve = [(x / 1e3, calc_er_effective(w, h, er, x, copper_mil=t).er_effective) for x in fs]
     here = calc_er_effective(w, h, er, f, copper_mil=t).er_effective
     markers = [(f / 1e3, here, f"{here:.3f}", ACCENT)] if f > 0 else []
-    plot(fig, (252, 40, 173, 186), [("", curve, SERIES[0])], xlabel="frequência (GHz)",
-         ylabel=f"Er efetivo (tracejado: Er {er:g})", xlog=True, xlim=(lo / 1e3, hi / 1e3), markers=markers,
+    plot(fig, (252, 40, 173, 186), [("", curve, SERIES[0])], xlabel=tr("frequência (GHz)"),
+         ylabel=tr("Er efetivo (tracejado: Er {er})", er=f"{er:g}"), xlog=True, xlim=(lo / 1e3, hi / 1e3), markers=markers,
          hlines=[(er, "", MUTED)], legend=False)
     fig.text(8, 18, "Microstrip", INK, 12, "start", True)
-    _headline(fig, f"Er ef. = {here:.4f}")
-    fig.note(f"cobre {L(t)} · campo parte no ar, parte no dielétrico; sobe com f")
+    _headline(fig, tr("Er ef. = {er}", er=f"{here:.4f}"))
+    fig.note(tr("cobre {t} · campo parte no ar, parte no dielétrico; sobe com f", t=L(t)))
     return fig
 
 
@@ -171,7 +172,7 @@ def _diff_pair(v, o, rows):
         _vdim(fig, sec.x(xm), sec.y(y1), sec.y(y2_), label, right)
     # janela alvo: alvo ± tolerância, Zdiff verde dentro / vermelho fora
     z = float(_row(rows, "Zdiff").split()[0])
-    lo_z, hi_z = (float(x) for x in _row(rows, "Faixa alvo").replace(" Ω", "").split(" a "))
+    lo_z, hi_z = (float(x) for x in _row(rows, tr("Faixa alvo")).split()[0:3:2])  # "lo a hi Ω" / "lo to hi Ω"
     ok = lo_z <= z <= hi_z
     a, b = min(lo_z, z), max(hi_z, z)
     pad = (b - a) * 0.12 or 1
@@ -186,15 +187,16 @@ def _diff_pair(v, o, rows):
     fig.polygon([(xz - 6, yb - 18), (xz + 6, yb - 18), (xz, yb - 8)], color)
     fig.text(min(max(xz, 60), W - 60), yb - 22, f"Zdiff {z:.2f} Ω", color, 11, "middle", True)
     fig.text(min(max(X((lo_z + hi_z) / 2), 120), W - 120), yb + 20,
-             f"alvo {(lo_z + hi_z) / 2:g} Ω ± {v['tol']}%  ({lo_z:.1f} a {hi_z:.1f} Ω)", GOOD, 10, "middle")
+             tr("alvo {target} Ω ± {tol}%  ({lo} a {hi} Ω)", target=f"{(lo_z + hi_z) / 2:g}", tol=v["tol"],
+                lo=f"{lo_z:.1f}", hi=f"{hi_z:.1f}"), GOOD, 10, "middle")
     fig.text(8, 18, kind, INK, 12, "start", True)
     _headline(fig, f"Zdiff = {z:.2f} Ω {'✔' if ok else '✘'}", color)
-    warn = ["⚠ condutor acima do dielétrico"] if kind == "Edge Cpld Embed" and h + t > h2 else []
+    warn = [tr("⚠ condutor acima do dielétrico")] if kind == "Edge Cpld Embed" and h + t > h2 else []
     if "⚠" in _row(rows, "W/H"):
-        warn.append("⚠ W/H ou S/H fora da validade")
+        warn.append(tr("⚠ W/H ou S/H fora da validade"))
     if warn:
         fig.text(8, fig.height - 22, " · ".join(warn), ACCENT, 11)
-    fig.note(f"{v['proto']} · Er {o.substrate_er:g} · cobre {L(t)}")
+    fig.note(tr("{proto} · Er {er} · cobre {t}", proto=v["proto"], er=f"{o.substrate_er:g}", t=L(t)))
     return fig
 
 
@@ -210,19 +212,19 @@ def _bandwidth(v, o, rows):
         f = v["f"] * 1e6
         if f <= 0:
             return None
-        ref, ref_label = SPEED_OF_LIGHT / f, "λ no ar"
+        ref, ref_label = SPEED_OF_LIGHT / f, tr("λ no ar")
         bars = [(f"λ × {v['lam']}", frequency_domain_hz(f, lambda_factor=lam)["max_length_m"], SERIES[0])]
         title = f"f = {eng(f, 'Hz')}"
     else:
-        tr = v["tr"] * 1e-9
-        if tr <= 0:
+        rise = v["tr"] * 1e-9
+        if rise <= 0:
             return None
-        ipc = ipc2251_max_length_m(tr, o.substrate_er, sr_factor=float(v["sr"]), passive_circuit=v["pc"])
-        f = 0.35 / tr
-        ref, ref_label = ipc["rise_distance_m"], "borda: Sr = tr·v"
+        ipc = ipc2251_max_length_m(rise, o.substrate_er, sr_factor=float(v["sr"]), passive_circuit=v["pc"])
+        f = 0.35 / rise
+        ref, ref_label = ipc["rise_distance_m"], tr("borda: Sr = tr·v")
         bars = [(f"IPC-2251: Sr × {v['sr']}", ipc["max_length_m"], ACCENT),
-                (f"λ × {v['lam']} (f = 0,35/tr)", frequency_domain_hz(f, lambda_factor=lam)["max_length_m"], SERIES[0])]
-        title = f"tr {eng(tr, 's')} · banda {eng(f, 'Hz')}"
+                (tr("λ × {frac} (f = 0,35/tr)", frac=v["lam"]), frequency_domain_hz(f, lambda_factor=lam)["max_length_m"], SERIES[0])]
+        title = tr("tr {tr} · banda {bw}", tr=eng(rise, "s"), bw=eng(f, "Hz"))
     lmax = min(b[1] for b in bars)
     full = max([ref] + [b[1] for b in bars]) * 1.08
     x0, x1 = 150, 422
@@ -255,15 +257,15 @@ def _bandwidth(v, o, rows):
     for tv in nice_ticks(0, full * unit, 4):
         fig.line([(X(tv / unit), yz + 12), (X(tv / unit), yz + 16)], MUTED, 1)
         fig.text(X(tv / unit), yz + 27, fmt_tick(tv), MUTED, 10, "middle")
-    fig.text(12, yz + 10, f"trilha ({name})", INK, 11)
+    fig.text(12, yz + 10, tr("trilha ({unit})", unit=name), INK, 11)
     if X(lmax) - x0 > 60:
-        fig.text((x0 + X(lmax)) / 2, yz + 10, "curta", GOOD, 10, "middle")
+        fig.text((x0 + X(lmax)) / 2, yz + 10, tr("curta"), GOOD, 10, "middle")
     if x1 - X(lmax) > 120:
-        fig.text((X(lmax) + x1) / 2, yz + 10, "linha de transmissão", ACCENT, 10, "middle")
+        fig.text((X(lmax) + x1) / 2, yz + 10, tr("linha de transmissão"), ACCENT, 10, "middle")
     fig.text(8, 18, title, INK, 12, "start", True)
-    _headline(fig, f"máx. {_dist(lmax, metric, full)}")
+    _headline(fig, tr("máx. {length}", length=_dist(lmax, metric, full)))
     fig.height = yz + 54
-    fig.note("trilha mais longa que o máximo: casar impedância (linha de transmissão)")
+    fig.note(tr("trilha mais longa que o máximo: casar impedância (linha de transmissão)"))
     return fig
 
 
@@ -304,7 +306,7 @@ def _wavelength(v, o, rows):
     f = r["freq_hz"]
     fig.text(8, 18, f"f = {eng(f, 'Hz')}", INK, 12, "start", True)
     _headline(fig, label if n != 1 else f"λ = {_dist(lam, metric, span)}")
-    fig.note(f"um ciclo na trilha: λ = c / (f·√Er) · T = {eng(1 / f, 's')} · Er {v['er']:.3g}")
+    fig.note(tr("um ciclo na trilha: λ = c / (f·√Er) · T = {t} · Er {er}", t=eng(1 / f, "s"), er=f"{v['er']:.3g}"))
     return fig
 
 
@@ -328,14 +330,14 @@ def _reactance(v, o, rows):
     close = abs(py(xc(f)) - py(xl(f))) < 16
     markers = [(f, xc(f), "", SERIES[0]), (f, xl(f), "", SERIES[1])]
     plot(fig, box, [("Xc", [(x, xc(x)) for x in (xlo, xhi)], SERIES[0]), ("Xl", [(x, xl(x)) for x in (xlo, xhi)], SERIES[1])],
-         xlabel="frequência (Hz)", ylabel="reatância (Ω)", xlog=True, ylog=True, xlim=(xlo, xhi), ylim=(ylo, yhi),
+         xlabel=tr("frequência (Hz)"), ylabel=tr("reatância (Ω)"), xlog=True, ylog=True, xlim=(xlo, xhi), ylim=(ylo, yhi),
          markers=markers, vlines=[(fr, "", GOOD), (f, "", MUTED)], legend=False)
     for name, y, color in (("Xc", xc(f), SERIES[0]), ("Xl", xl(f), SERIES[1])) if not close else ():
         right = px(f) < bx + bw * 0.7
         ty = py(y) - 7 if py(y) - 7 - 11 > by else py(y) + 18  # rente ao topo: rótulo embaixo
         fig.text(px(f) + (8 if right else -8), ty, name, color, 11, "start" if right else "end", True)
     right = px(fr) < bx + bw - 110
-    fig.text(px(fr) + (4 if right else -4), by + 13, f"fres {_row(rows, 'Resson')}" + (" ≈ f" if close else ""), GOOD, 10,
+    fig.text(px(fr) + (4 if right else -4), by + 13, f"fres {_row(rows, tr('Ressonância'))}" + (" ≈ f" if close else ""), GOOD, 10,
              "start" if right else "end")
     # legenda embaixo, ao lado da ressonância (abaixo das duas retas)
     lx = px(fr) + 6 if px(fr) < bx + bw - 86 else px(fr) - 84
@@ -366,9 +368,9 @@ def _pdn(v, o, rows):
     bx, by, bw, bh = box = (245, 40, 180, 186)
     ylo, yhi = _decades(z(hi), z(lo), 0)
     plot(fig, box, [("", [(x / 1e6, z(x)) for x in (lo, hi)], SERIES[0])],
-         xlabel="frequência (MHz)", ylabel="|Z| do plano (Ω)", xlog=True, ylog=True, xlim=(lo / 1e6, hi / 1e6),
+         xlabel=tr("frequência (MHz)"), ylabel=tr("|Z| do plano (Ω)"), xlog=True, ylog=True, xlim=(lo / 1e6, hi / 1e6),
          ylim=(ylo, yhi), markers=markers, hlines=[(zt, "", ACCENT)], legend=False)
-    fig.text(bx + 4, by + bh - math.log10(zt / ylo) / math.log10(yhi / ylo) * bh - 4, "alvo", ACCENT, 10)
+    fig.text(bx + 4, by + bh - math.log10(zt / ylo) / math.log10(yhi / ylo) * bh - 4, tr("alvo"), ACCENT, 10)
     # corte: dois planos com o dielétrico entre eles (em escala; largura arbitrária)
     t, d = oz_to_mil(o.base_copper_oz), v["d"]
     sec = Section(fig, (44, 56, 90, 80), max(d, t) * 4, d + 2 * t)
@@ -378,17 +380,17 @@ def _pdn(v, o, rows):
     _vdim(fig, sec.x(sec.wm) + 6, sec.y(t), sec.y(t + d), f"d {length_label(d, metric)}")
     fig.text(sec.x(0) - 4, sec.y(t / 2) + 4, "VCC", INK, 10, "end", True)
     fig.text(sec.x(0) - 4, sec.y(t * 1.5 + d) + 4, "GND", INK, 10, "end", True)
-    for i, s in enumerate((f"área {v['a']:.4g} in² · Er {o.substrate_er:g}",
-                           f"C = {eng(c, 'F')}", f"plano atende acima de {eng(fx, 'Hz')}")):
+    for i, s in enumerate((tr("área {a} in² · Er {er}", a=f"{v['a']:.4g}", er=f"{o.substrate_er:g}"),
+                           f"C = {eng(c, 'F')}", tr("plano atende acima de {f}", f=eng(fx, "Hz")))):
         fig.text(14, 172 + 16 * i, s, (MUTED, INK, GOOD)[i], 10)
     fig.text(8, 18, f"{v['v']:.4g} V · {v['i']:.4g} A · ripple {v['rp']:.4g}%", INK, 12, "start", True)
-    _headline(fig, f"Zalvo = {eng(zt, 'Ω')}")
-    fig.note("|Z| = 1/(2πfC); abaixo do alvo, só os planos já seguram o ripple")
+    _headline(fig, tr("Zalvo = {z}", z=eng(zt, "Ω")))
+    fig.note(tr("|Z| = 1/(2πfC); abaixo do alvo, só os planos já seguram o ripple"))
     return fig
 
 
 FIGURES = {
-    "Er Effective": _er_eff,
+    "Er efetivo": _er_eff,
     "Par diferencial": _diff_pair,
     "Banda / compr. máx.": _bandwidth,
     "Comprimento de onda": _wavelength,

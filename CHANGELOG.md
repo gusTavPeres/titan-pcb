@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.6.0 (2026-12-19)
+
+- Interface em português ou inglês: seletor nas Opções, começa pelo idioma do
+  sistema e fica gravado; trocar refaz a tela sem perder o que foi digitado.
+  Tudo traduzido (rótulos, escolhas, resultados, avisos, erros, figuras).
+- "Como ler os resultados" em todas as calculadoras: o que cada métrica é, de
+  onde vem e quando importa.
+- Testes: toda página roda em inglês (padrões + variações aleatórias) e falha se
+  sobrar texto sem tradução; o autoteste do app instalado também passa em inglês.
+- Correções: área do resistor embutido e broca do canto a canto em mm quando as
+  unidades são mm; atenuação inválida não apaga mais as associações; erro de
+  domínio matemático do Python 3.14 aparece traduzido; página "Er Effective"
+  vira "Er efetivo"; escolhas do indutor planar e da lei de Ohm em português.
+
 ## 1.5.0 (2026-12-19)
 
 - Figuras em todas as calculadoras, desenhadas com os valores digitados:

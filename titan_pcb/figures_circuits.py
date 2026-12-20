@@ -11,6 +11,12 @@ import math
 from .constants import MIL_TO_MM
 from .drawing import ACCENT, AIR, COPPER, COPPER_DARK, DIM, GOOD, GRID, INK, MUTED, SERIES, Figure
 from .figures import W, Section, _headline, length_label
+from .i18n import tr
+
+
+def _forms():
+    from . import forms  # ponytail: forms importa as figuras; import tardio evita o ciclo
+    return forms
 
 WIRE = 1.4
 
@@ -103,8 +109,8 @@ def _xtal(v, o, rows):
     delta = seen - cl
     ok = abs(delta) <= 0.05 * abs(cl)
     color = GOOD if ok else ACCENT
-    fig.text(8, 18, "Cristal e capacitores de carga", INK, 12, "start", True)
-    _headline(fig, f"carga {seen:.3g} pF", color)
+    fig.text(8, 18, tr("Cristal e capacitores de carga"), INK, 12, "start", True)
+    _headline(fig, tr("carga {c} pF", c=f"{seen:.3g}"), color)
     # esquema: nós do cristal em xa, xb; parasita em paralelo por cima
     xa, xb, xc, y = 50, 210, 130, 82
     _wire(fig, (xa, y), (xc - 13, y))
@@ -112,12 +118,12 @@ def _xtal(v, o, rows):
     for s in (-1, 1):
         fig.line([(xc + s * 9, y - 11), (xc + s * 9, y + 11)], INK, 2)
     fig.rect(xc - 5, y - 9, 10, 18, "#dfe6ee", INK, WIRE)
-    fig.text(xc, y - 16, f"cristal (pede {cl:g} pF)", MUTED, 10, "middle")
+    fig.text(xc, y - 16, tr("cristal (pede {c} pF)", c=f"{cl:g}"), MUTED, 10, "middle")
     yp = 50
     fig.line([(xa, y), (xa, yp), (xc - 3.5, yp)], MUTED, 1.2, (4, 3))
     fig.line([(xc + 3.5, yp), (xb, yp), (xb, y)], MUTED, 1.2, (4, 3))
     _cap(fig, xc, yp, False, MUTED, (4, 2))
-    fig.text(xc + 16, yp - 6, f"Cs {cs:g} pF (parasita)", MUTED, 10)
+    fig.text(xc + 16, yp - 6, tr("Cs {c} pF (parasita)", c=f"{cs:g}"), MUTED, 10)
     for x, name, c, side in ((xa, "C1", c1, 1), (xb, "C2", c2, -1)):
         _dot(fig, x, y)
         _cap_v(fig, x, y, 138)
@@ -129,12 +135,13 @@ def _xtal(v, o, rows):
     tx = 250
     fig.text(tx, 52, "C1·C2/(C1+C2) + Cs", MUTED, 10)
     fig.text(tx, 70, f"= {seen:.4g} pF", color, 12, "start", True)
-    fig.text(tx, 88, f"pedida {cl:g} pF · Δ {delta:+.3g} pF{rel}", INK, 10)
-    status = "casada (±5 %)" if ok else ("maior: frequência abaixo" if delta > 0 else "menor: frequência acima")
-    fig.text(tx, 104, f"carga {status}", color, 10, "start", True)
-    fig.text(tx, 126, f"C1 = C2 p/ casar: {rule:.4g} pF", INK, 10)
+    fig.text(tx, 88, tr("pedida {cl} pF · Δ {d} pF{rel}", cl=f"{cl:g}", d=f"{delta:+.3g}", rel=rel), INK, 10)
+    status = (tr("carga casada (±5 %)") if ok else tr("carga maior: frequência abaixo") if delta > 0
+              else tr("carga menor: frequência acima"))
+    fig.text(tx, 104, status, color, 10, "start", True)
+    fig.text(tx, 126, tr("C1 = C2 p/ casar: {c} pF", c=f"{rule:.4g}"), INK, 10)
     if rule <= 0:
-        fig.text(tx, 140, "(parasita ≥ carga pedida)", ACCENT, 10)
+        fig.text(tx, 140, tr("(parasita ≥ carga pedida)"), ACCENT, 10)
 
     # faixa de frequência: fc ± ppm, com a medida
     fc, ppm, fm = v["fc"], v["ppm"], v["fm"]
@@ -145,7 +152,8 @@ def _xtal(v, o, rows):
     ax0, ax1, ya = 30, W - 30, 236
     px = lambda f: (ax0 + ax1) / 2 + f / half * (ax1 - ax0) / 2  # noqa: E731  (f = desvio em Hz)
     fig.line([(8, 166), (W - 8, 166)], GRID, 1)
-    fig.text(8, 186, f"Faixa: {_eng(fc, 'Hz', 6)} ± {ppm:g} ppm = ± {_eng(var, 'Hz')}", INK, 11, "start", True)
+    fig.text(8, 186, tr("Faixa: {fc} ± {ppm} ppm = ± {var}", fc=_eng(fc, "Hz", 6), ppm=f"{ppm:g}", var=_eng(var, "Hz")),
+             INK, 11, "start", True)
     fig.line([(ax0, ya), (ax1, ya)], MUTED, 1)
     fig.rect(px(-var), ya - 12, max(px(var) - px(-var), 1.5), 24, "#dbe8f6", DIM, 1)
     fig.line([(px(0), ya - 16), (px(0), ya + 16)], INK, 1.2)
@@ -161,9 +169,10 @@ def _xtal(v, o, rows):
     fig.polygon([(xm, ya - 13), (xm - 5, ya - 21), (xm + 5, ya - 21)], mc)
     fig.line([(xm, ya - 13), (xm, ya + 12)], mc, 2)
     anchor = "end" if xm > ax1 - 70 else "start" if xm < ax0 + 70 else "middle"
-    fig.text(xm, ya - 26, f"medida {'+' if off >= 0 else '−'}{_eng(abs(off), 'Hz')} = {ppm_m:+.3g} ppm"
-             f" ({'dentro' if inside else 'fora'})", mc, 10, anchor, True)
-    fig.note("carga maior que a pedida puxa a frequência para baixo")
+    fig.text(xm, ya - 26, tr("medida {off} = {ppm} ppm (dentro)" if inside else "medida {off} = {ppm} ppm (fora)",
+                             off=("+" if off >= 0 else "−") + _eng(abs(off), "Hz"), ppm=f"{ppm_m:+.3g}"),
+             mc, 10, anchor, True)
+    fig.note(tr("carga maior que a pedida puxa a frequência para baixo"))
     return fig
 
 
@@ -203,13 +212,13 @@ def _embedded(v, o, rows):
     fig.line([(sec.x(0) - 3, y0 + hp), (xd - 4, y0 + hp)], DIM, 1)
     fig.dim(xd, y0, xd, y0 + hp, f"W {L(wd)}", 1)
     if x0 - sec.x(0) >= 30 and x1 - x0 >= 90:  # rótulos só onde cabem
-        fig.text(sec.x(pad / 2), y0 - 8, "cobre", COPPER_DARK, 10, "middle")
-        fig.text((x0 + x1) / 2, y0 - 8, "filme resistivo", MUTED, 10, "middle")
-    fig.text(8, 18, "Resistor embutido (vista de cima)", INK, 12, "start", True)
+        fig.text(sec.x(pad / 2), y0 - 8, tr("cobre"), COPPER_DARK, 10, "middle")
+        fig.text((x0 + x1) / 2, y0 - 8, tr("filme resistivo"), MUTED, 10, "middle")
+    fig.text(8, 18, tr("Resistor embutido (vista de cima)"), INK, 12, "start", True)
     _headline(fig, f"R = {_eng(rq * n, 'Ω')}")
-    fig.text(W / 2, 222, f"L / W = {n:.4g} quadrados × {rq:g} Ω/□", INK, 12, "middle", True)
+    fig.text(W / 2, 222, tr("L / W = {n} quadrados × {rq} Ω/□", n=f"{n:.4g}", rq=f"{rq:g}"), INK, 12, "middle", True)
     area = f"{ln * wd * MIL_TO_MM ** 2:.4g} mm²" if metric else f"{ln * wd:.4g} mil²"
-    fig.note(f"área {area} · a corrente corre ao longo de L; só a razão L/W importa")
+    fig.note(tr("área {area} · a corrente corre ao longo de L; só a razão L/W importa", area=area))
     return fig
 
 
@@ -217,7 +226,7 @@ def _embedded(v, o, rows):
 def _ohm(v, o, rows):
     """Circuito V-I-R com o valor resolvido em destaque + polarização do LED."""
     fig = Figure(W, 250)
-    s = v["solve"]
+    s = _forms().OHM_SOLVE[v["solve"]]
     try:
         if s == "volts":
             V, I, R = v["i"] * v["r"], v["i"], v["r"]
@@ -228,7 +237,7 @@ def _ohm(v, o, rows):
     except ZeroDivisionError:
         return None
     pick = lambda key, anchor: (ACCENT, 12, anchor, True) if s == key else (INK, 11, anchor, False)  # noqa: E731
-    fig.text(8, 18, "Lei de Ohm", INK, 12, "start", True)
+    fig.text(8, 18, tr("Lei de Ohm"), INK, 12, "start", True)
     xs, xr, yt, yb = 40, 150, 62, 162
     _source(fig, xs, yt, yb)
     _wire(fig, (xs, yt), (xr, yt))
@@ -239,14 +248,14 @@ def _ohm(v, o, rows):
     fig.text(xs + 20, (yt + yb) / 2 + 4, _eng(V, "V"), *pick("volts", "start"))
     fig.text(xr + 12, (yt + yb) / 2 + 4, _eng(R, "Ω"), *pick("ohms", "start"))
     formula = {"volts": "V = I × R", "amps": "I = V / R", "ohms": "R = V / I"}[s]
-    fig.text(8, 188, f"resolvendo {formula}", ACCENT, 11, "start", True)
-    fig.text(8, 206, f"potência P = V × I = {_eng(V * I, 'W')}", INK, 11)
+    fig.text(8, 188, tr("resolvendo {formula}", formula=formula), ACCENT, 11, "start", True)
+    fig.text(8, 206, tr("potência P = V × I = {p}", p=_eng(V * I, "W")), INK, 11)
 
     # LED: fonte -> resistor -> LED -> volta
     fig.line([(222, 30), (222, 220)], GRID, 1)
     vs, vl, il, rl = v["vs"], v["vl"], v["il"] / 1000, v["rl"]
     drop = vs - vl
-    fig.text(232, 18, "Resistor do LED", INK, 12, "start", True)
+    fig.text(232, 18, tr("Resistor do LED"), INK, 12, "start", True)
     xs, xl = 252, 400
     _source(fig, xs, yt, yb)
     _res(fig, xs, yt, 340, yt, ACCENT)
@@ -260,19 +269,20 @@ def _ohm(v, o, rows):
         fig.arrow(xl + 10, cy - 4 + d, xl + 19, cy - 11 + d, MUTED, 1, 4)
     r_led = drop / il if il else float("nan")
     fig.text(296, yt - 12, _eng(r_led, "Ω") if math.isfinite(r_led) else "—", ACCENT, 12, "middle", True)
-    fig.text(296, yt + 22, f"{_eng(drop, 'V')} no R", MUTED, 10, "middle")
+    fig.text(296, yt + 22, tr("{v} no R", v=_eng(drop, "V")), MUTED, 10, "middle")
     fig.text(xl - 14, cy + 4, _eng(vl, "V"), INK, 11, "end")
     fig.text(xs + 18, (yt + yb) / 2 + 4, _eng(vs, "V"), INK, 11)
     fig.arrow(352, yt - 8, 384, yt - 8, DIM, 1.4)
     fig.text(368, yt - 13, _eng(il, "A"), DIM, 10, "middle")
     if math.isfinite(r_led):
-        fig.text(232, 188, f"R p/ {_eng(il, 'A')}: {_eng(r_led, 'Ω')} ({_eng(drop * il, 'W')})", ACCENT, 11, "start", True)
+        fig.text(232, 188, tr("R p/ {i}: {r} ({p})", i=_eng(il, "A"), r=_eng(r_led, "Ω"), p=_eng(drop * il, "W")),
+                 ACCENT, 11, "start", True)
     if rl:
         i2 = drop / rl
-        fig.text(232, 206, f"com {_eng(rl, 'Ω')}: {_eng(i2, 'A')} ({_eng(drop * i2, 'W')})", INK, 11)
+        fig.text(232, 206, tr("com {r}: {i} ({p})", r=_eng(rl, "Ω"), i=_eng(i2, "A"), p=_eng(drop * i2, "W")), INK, 11)
     if drop <= 0:
-        fig.text(232, 224, "alimentação ≤ tensão do LED", ACCENT, 10, "start", True)
-    fig.note("o resistor do LED fica com a sobra: alimentação − tensão direta")
+        fig.text(232, 224, tr("alimentação ≤ tensão do LED"), ACCENT, 10, "start", True)
+    fig.note(tr("o resistor do LED fica com a sobra: alimentação − tensão direta"))
     return fig
 
 
@@ -296,7 +306,7 @@ def _networks(v, o, rows):
     fig = Figure(W, 330)
 
     # série: divisor vertical
-    fig.text(8, 18, f"Série · {_eng(ser['total_ohm'], 'Ω')} · {_eng(ser['amps'], 'A')}", INK, 11, "start", True)
+    fig.text(8, 18, tr("Série · {r} · {i}", r=_eng(ser["total_ohm"], "Ω"), i=_eng(ser["amps"], "A")), INK, 11, "start", True)
     xs, xr, yt, yb = 28, 100, 40, 152
     _source(fig, xs, yt, yb)
     fig.text(xs + 17, (yt + yb) / 2 + 4, _eng(vin, "V"), INK, 11)
@@ -321,7 +331,8 @@ def _networks(v, o, rows):
 
     # paralelo: colunas entre dois trilhos
     fig.line([(212, 8), (212, 160)], GRID, 1)
-    fig.text(222, 18, f"Paralelo · {_eng(par['total_ohm'], 'Ω')} · {_eng(par['amps'], 'A')}", INK, 11, "start", True)
+    fig.text(222, 18, tr("Paralelo · {r} · {i}", r=_eng(par["total_ohm"], "Ω"), i=_eng(par["amps"], "A")),
+             INK, 11, "start", True)
     xs, yt, yb = 238, 52, 126
     _source(fig, xs, yt, yb)
     fig.text(xs + 17, (yt + yb) / 2 + 4, _eng(vin, "V"), INK, 11)
@@ -342,7 +353,7 @@ def _networks(v, o, rows):
             _res(fig, x, yt, x, yb, MUTED, True)
             fig.text(x, yt - 7, f"+{rest} R", MUTED, 10, "middle")
             fig.text(x, yb + 27, f"Σ {_eng(sum(par['amps_each'][len(show):]), 'A')}", DIM, 10, "middle")
-    fig.text(222, 166, "corrente em cada ramo", MUTED, 9)
+    fig.text(222, 166, tr("corrente em cada ramo"), MUTED, 9)
 
     # atenuadores
     fig.line([(8, 174), (W - 8, 174)], GRID, 1)
@@ -350,7 +361,7 @@ def _networks(v, o, rows):
     try:
         pi, t = pi_attenuator(db, zi, zo), t_attenuator(db, zi, zo)
     except (ValueError, ZeroDivisionError):
-        fig.text(8, 196, "atenuador: informe atenuação > 0 dB", MUTED, 11)
+        fig.text(8, 196, tr("atenuador: informe atenuação > 0 dB"), MUTED, 11)
         return fig
     neg = False
 
@@ -376,7 +387,7 @@ def _networks(v, o, rows):
 
     yt, yb = 218, 284
     # π: R1 e R2 em derivação, R3 em série
-    fig.text(8, 192, f"Atenuador π · {db:g} dB", INK, 11, "start", True)
+    fig.text(8, 192, tr("Atenuador π · {db} dB", db=f"{db:g}"), INK, 11, "start", True)
     x0, x1, a, b = 14, 200, 52, 162
     ports(x0, x1, yt, yb)
     _wire(fig, (x0 + 3, yt), (a, yt))
@@ -391,7 +402,7 @@ def _networks(v, o, rows):
     rlabel(b - 10, 246, "R2", pi["r2_ohm"], "end")
     # T: R1 e R2 em série, R3 em derivação
     fig.line([(212, 180), (212, 312)], GRID, 1)
-    fig.text(222, 192, f"Atenuador T · {db:g} dB", INK, 11, "start", True)
+    fig.text(222, 192, tr("Atenuador T · {db} dB", db=f"{db:g}"), INK, 11, "start", True)
     x0, x1 = 228, W - 14
     xm = (x0 + x1) / 2
     ports(x0, x1, yt, yb)
@@ -404,7 +415,7 @@ def _networks(v, o, rows):
     rlabel((xm + x1) / 2, yt - 10, "R2", t["r2_ohm"], "middle", True)
     rlabel(xm + 10, 246, "R3", t["r3_ohm"], "start")
     if neg:
-        fig.note("resistor negativo: atenuação abaixo da perda mínima com Zin e Zout diferentes", ACCENT, 10)
+        fig.note(tr("resistor negativo: atenuação abaixo da perda mínima com Zin e Zout diferentes"), ACCENT, 10)
     return fig
 
 
@@ -418,7 +429,7 @@ def _conversion(v, o, rows):
     mag1, ang1 = rectangular_to_polar(re1, im1)
     mag2, ang2 = v["mag"], v["ang"]
     re2, im2 = polar_to_rectangular(mag2, ang2)
-    fig.text(8, 18, "Plano complexo", INK, 12, "start", True)
+    fig.text(8, 18, tr("Plano complexo"), INK, 12, "start", True)
     cx, cy, r = 122, 140, 92
     scale = max(abs(re1), abs(im1), abs(re2), abs(im2), 1e-12)
     P = lambda a, b: (cx + a / scale * r, cy - b / scale * r)  # noqa: E731
@@ -445,29 +456,29 @@ def _conversion(v, o, rows):
     fig.text(8, 260, f"{re1:.4g} {sign(im1)} j{abs(im1):.4g}  →  {mag1:.4g} ∠ {ang1:.4g}°", SERIES[0], 11, "start", True)
     fig.text(8, 276, f"{mag2:.4g} ∠ {ang2:.4g}°  →  {re2:.4g} {sign(im2)} j{abs(im2):.4g}", SERIES[1], 11, "start", True)
     if re1 < 0:
-        fig.note("Re < 0: o ângulo segue o Saturn (atan sem ajuste de quadrante)", ACCENT, 10)
+        fig.note(tr("Re < 0: o ângulo segue o Saturn (atan sem ajuste de quadrante)"), ACCENT, 10)
 
     # cadeia de potência: entrada -> amplificador -> atenuador -> saída
     fig.line([(256, 30), (256, 244)], GRID, 1)
     pin, g, att = v["dbm"], v["g"], v["att"]
     mid, out = pin + g, pin + g - att
     x, tx = 300, 326
-    fig.text(266, 18, "Cadeia de potência", INK, 12, "start", True)
+    fig.text(266, 18, tr("Cadeia de potência"), INK, 12, "start", True)
     fig.text(x, 44, f"{pin:.4g} dBm", INK, 11, "middle", True)
     fig.arrow(x, 50, x, 66, MUTED, 1.2, 5)
     fig.polygon([(x - 16, 68), (x + 16, 68), (x, 96)], AIR, INK, WIRE)
-    fig.text(tx, 86, f"ganho {g:+.4g} dB", SERIES[0], 11)
+    fig.text(tx, 86, tr("ganho {g} dB", g=f"{g:+.4g}"), SERIES[0], 11)
     fig.arrow(x, 96, x, 112, MUTED, 1.2, 5)
     fig.text(x, 126, f"{mid:.4g} dBm", INK, 11, "middle")
     fig.arrow(x, 132, x, 146, MUTED, 1.2, 5)
     fig.rect(x - 16, 148, 32, 22, AIR, INK, WIRE)
     fig.text(x, 163, "ATT", INK, 9, "middle", True)
-    fig.text(tx, 163, f"atenuador {-att or 0.0:+.4g} dB", SERIES[1], 11)
+    fig.text(tx, 163, tr("atenuador {a} dB", a=f"{-att or 0.0:+.4g}"), SERIES[1], 11)
     fig.arrow(x, 170, x, 186, MUTED, 1.2, 5)
     fig.text(x, 202, f"{out:.4g} dBm", ACCENT, 13, "middle", True)
     k = db_to_voltage_ratio(g)
-    fig.text(266, 226, f"tensão: {_eng(v['vin'], 'V')} × {k:.4g}", INK, 10)
-    fig.text(266, 240, f"= {_eng(v['vin'] * k, 'V')} (só o ganho)", INK, 10)
+    fig.text(266, 226, tr("tensão: {v} × {k}", v=_eng(v["vin"], "V"), k=f"{k:.4g}"), INK, 10)
+    fig.text(266, 240, tr("= {v} (só o ganho)", v=_eng(v["vin"] * k, "V")), INK, 10)
     return fig
 
 

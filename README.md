@@ -37,6 +37,18 @@ acompanha a digitação, em mil ou mm, no PC e no celular.
 
 ![Algumas figuras do Titan PCB](docs/figuras.png)
 
+Abaixo da figura, **Como ler os resultados** explica cada métrica da página:
+o que o número é, de onde vem (fórmula ou norma) e quando importa.
+
+## Português ou inglês
+
+O idioma se escolhe nas **Opções** (*Idioma / Language*). Começa pelo idioma do
+sistema e fica gravado para a próxima vez. Trocar refaz a tela sem perder o que
+foi digitado. Tudo é traduzido: rótulos, resultados, avisos, erros, figuras e
+explicações. Nomes que são dados ficam como estão: tipos do Saturn
+("Edge Cpld Ext"), protocolos, materiais e unidades. A linha de comando
+continua em português.
+
 ## Calculadoras
 
 Todas recalculam enquanto você digita. O painel **Opções** (cobre base e
@@ -46,7 +58,7 @@ Trocar mil ↔ mm converte os valores já digitados.
 
 | Página | O que calcula |
 |---|---|
-| Er Effective | permissividade efetiva da microstrip com espessura e dispersão |
+| Er efetivo | permissividade efetiva da microstrip com espessura e dispersão |
 | Impedância | Zo, Lo, Co, Tpd: microstrip, microstrip embutida, stripline, stripline assimétrica, dual stripline, coplanar |
 | Par diferencial | Zdiff, Zodd, Zeven, NEXT (Kb, Kb'), 6 geometrias, protocolos (USB, PCIe, HDMI, DDR...) com tolerância |
 | Crosstalk (NEXT / FEXT) | ruído na trilha vizinha (microstrip ou stripline): picos exatos com driver/receptor reais, Kb/Kf, saturação; conferido contra solver de campo e SPICE ([detalhes](#crosstalk)) |
@@ -109,6 +121,7 @@ retorno de corrente por plano ideal (sem ressonância de plano nem vias).
 titan_pcb/            os cálculos (uma calculadora por módulo, só stdlib) + CLI
 titan_pcb/forms.py    as páginas: campos, padrões e como mostrar o resultado
 titan_pcb/figures*.py uma figura por página (drawing.py: primitivas, SVG e gráficos)
+titan_pcb/i18n*.py    idioma: tr("texto em português") + catálogos em inglês e explicações
 titan_pcb/gui.py      interface Tkinter (pip)
 titan_pcb_app/        interface Toga: o mesmo app no Windows, Linux e Android
 tests/                valores de referência lidos do Saturn V8.48

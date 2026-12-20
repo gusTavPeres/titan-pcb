@@ -18,10 +18,11 @@ from toga.fonts import BOLD as FONT_BOLD
 from toga.fonts import SANS_SERIF, Font
 from toga.style.pack import BOLD, COLUMN
 
-from titan_pcb import __version__, figures, forms, update
+from titan_pcb import __version__, figures, forms, i18n, update
+from titan_pcb.i18n import tr
 
-TABLES_PAGE = "Tabelas mecânicas"
-OPTIONS_PAGE = "Opções (cobre, substrato, ambiente)"
+TABLES_PAGE = "Tabelas mecânicas"  # ids das páginas (em português); a tela mostra tr(id)
+OPTIONS_PAGE = "Opções (cobre, substrato, unidades)"
 GREY, RED = "#666666", "#b00020"
 FIG_HEIGHT = 280  # altura da figura (px); a largura acompanha a tela
 WRAP = 44  # ponytail: Label não quebra linha sozinho no GTK; 44 colunas cabem num celular
@@ -108,37 +109,62 @@ def _defaults(fields) -> dict[str, str]:
 
 
 def _form(fields, texts, on_change, metric=False) -> tuple[toga.Box, dict, dict]:
-    """Rótulo + entrada por campo; `texts` acompanha o que foi digitado.
+    """Rótulo + entrada por campo; `texts` acompanha o que foi digitado (escolhas
+    guardadas pelo valor interno, em português; a tela mostra a tradução).
 
     on_change(chave) é chamado depois de `texts` já atualizado.
     """
     box = toga.Box(direction=COLUMN, gap=2)
     widgets, labels = {}, {}
     for key, label, _, *choices in fields:
-        def changed(widget, key=key):
-            texts[key] = str(widget.value or "")
+        def changed(widget, key=key, choices=choices[0] if choices else None):
+            value = str(widget.value or "")
+            texts[key] = forms.choice_value(choices, value) if choices else value
             on_change(key)
 
         if choices:
-            w = toga.Selection(items=choices[0], value=texts[key])
+            w = toga.Selection(items=[forms.choice_text(choices[0], c) for c in choices[0]],
+                               value=forms.choice_text(choices[0], texts[key]))
         else:
             w = toga.TextInput(value=texts[key])
         w.on_change = changed
-        labels[key] = toga.Label(forms.unit_label(label, metric), margin_top=6)
+        labels[key] = toga.Label(forms.unit_label(tr(label), metric), margin_top=6)
         box.add(labels[key], w)
         widgets[key] = w
     return box, widgets, labels
 
 
+def _glossary(box: toga.Box, entries) -> None:
+    """“Como ler os resultados”: termo em negrito e a explicação."""
+    if entries:
+        box.add(toga.Label(tr("Como ler os resultados"), font_weight=BOLD, margin_top=18))
+    for term, text in entries:
+        box.add(toga.Label(term, font_weight=BOLD, margin_top=8), toga.Label(_wrap(text), color=GREY))
+
+
+PAGE_IDS = [t[0] for t in forms.TABS] + [TABLES_PAGE, OPTIONS_PAGE]
+MENU_COMMANDS = {toga.Command.ABOUT: "Sobre o Titan PCB", toga.Command.EXIT: "Sair",
+                 toga.Command.VISIT_HOMEPAGE: "Abrir a página do projeto", toga.Command.PREFERENCES: "Preferências"}
+MENU_GROUPS = {toga.Group.FILE: "Arquivo", toga.Group.EDIT: "Editar", toga.Group.VIEW: "Exibir",
+               toga.Group.COMMANDS: "Comandos", toga.Group.WINDOW: "Janela", toga.Group.SETTINGS: "Configurações",
+               toga.Group.HELP: "Ajuda"}
+
+
 class TitanPCB(toga.App):
     def startup(self):
+        self.settings = self.paths.config / "settings.json"
+        i18n.set_language(i18n.saved_language(self.settings))
+        self.saving = True  # o autoteste troca o idioma sem gravar a escolha do usuário
         self.options_texts = _defaults(forms.OPTION_FIELDS)
-        self.pages = {}  # título -> (widget da página, função de atualização)
-        self.results = {}  # título -> caixa de resultado (para o autoteste)
+        self.options_texts["lang"] = self._language_name()
+        self.page_texts = {}  # índice da calculadora -> o que foi digitado (sobrevive à troca de idioma)
+        self.pages = {}  # id da página -> (widget da página, função de atualização)
+        self.results = {}  # id da página -> caixa de resultado (para o autoteste)
         self.metric = False
         self.unit_forms = []  # (campos, textos, entradas, rótulos, recalcular) das páginas abertas
-        names = [t[0] for t in forms.TABS] + [TABLES_PAGE, OPTIONS_PAGE]
-        self.picker = toga.Selection(items=names, on_change=lambda _: self.show(), margin=(8, 8, 0, 8))
+        self.banner = None
+        self._translate_menus()
+        self.picker = self._picker()
         self.current = toga.Box(flex=1)
         self.main = toga.Box(children=[self.picker, self.current], direction=COLUMN)
         self.main_window = toga.MainWindow(title=f"Titan PCB {__version__}", size=(460, 760))
@@ -154,22 +180,66 @@ class TitanPCB(toga.App):
             return
         tag = await self.loop.run_in_executor(None, update.newer_release)
         if tag:
-            self.main.insert(0, toga.Button(
-                f"Nova versão {tag} disponível: baixar",
+            self.banner = toga.Button(
+                tr("Nova versão {tag} disponível: baixar", tag=tag),
                 on_press=lambda _: webbrowser.open(update.RELEASES_URL),
                 margin=(8, 8, 0, 8),
-            ))
+            )
+            self.banner.tag = tag
+            self.main.insert(0, self.banner)
 
     # ------------------------------------------------------------ navegação
+    @staticmethod
+    def _language_name() -> str:
+        return next(name for name, code in i18n.LANGUAGES.items() if code == i18n.language())
+
+    def _translate_menus(self) -> None:
+        """Os menus padrão do Toga vêm em inglês; põe no idioma atual."""
+        for group, text in MENU_GROUPS.items():
+            group._text = tr(text)  # ponytail: Group.text é só leitura na Toga 0.6
+        for cmd_id, text in MENU_COMMANDS.items():
+            if cmd_id in self.commands:
+                self.commands[cmd_id].text = tr(text)
+        if self.commands.on_change:  # depois do startup: refaz os menus nativos
+            self.commands.on_change()
+
+    def _picker(self) -> toga.Selection:
+        self.page_ids = {tr(p): p for p in PAGE_IDS}
+        return toga.Selection(items=list(self.page_ids), on_change=lambda _: self.show(), margin=(8, 8, 0, 8))
+
+    def open_page(self, page_id: str) -> None:
+        self.picker.value = next(shown for shown, p in self.page_ids.items() if p == page_id)
+
+    def _rebuild(self) -> None:
+        """Outro idioma: refaz as páginas (o que foi digitado fica em page_texts/options_texts)."""
+        lang = i18n.LANGUAGES[self.options_texts["lang"]]
+        if lang == i18n.language():
+            return
+        i18n.set_language(lang)
+        if self.saving:
+            i18n.save_language(self.settings, lang)
+        self._translate_menus()
+        here = self.page_ids[self.picker.value]
+        self.pages.clear()
+        self.results.clear()
+        self.unit_forms.clear()
+        picker = self._picker()
+        self.main.replace(self.picker, picker)
+        self.picker = picker
+        if self.banner is not None:
+            self.banner.text = tr("Nova versão {tag} disponível: baixar", tag=self.banner.tag)
+        self.open_page(here)
+        self.show()
+
     def show(self) -> None:
-        name = self.picker.value
+        name = self.page_ids[self.picker.value]
         if name not in self.pages:
             if name == TABLES_PAGE:
                 self.pages[name] = self._tables_page()
             elif name == OPTIONS_PAGE:
                 self.pages[name] = self._options_page()
             else:
-                self.pages[name] = self._calc_page([t[0] for t in forms.TABS].index(name))
+                self.pages[name] = self._calc_page(PAGE_IDS.index(name))
         page, refresh = self.pages[name]
         refresh()
         self.main.replace(self.current, page)
@@ -179,44 +249,56 @@ class TitanPCB(toga.App):
         return forms.make_options(self.options_texts)
 
     def set_units(self, metric: bool) -> None:
-        """mil ↔ mm: troca rótulos e converte o que já foi digitado nas páginas abertas."""
+        """mil ↔ mm: converte o que já foi digitado (em todas as páginas) e troca os rótulos das abertas."""
         if metric == self.metric:
             return
         self.metric = metric
+        for index, texts in self.page_texts.items():
+            texts.update(forms.convert_lengths(forms.TABS[index][1], texts, metric))
         for fields, texts, widgets, labels, refresh in self.unit_forms:
-            new = forms.convert_lengths(fields, texts, metric)
             for key, label, *_ in fields:
-                labels[key].text = forms.unit_label(label, metric)
+                labels[key].text = forms.unit_label(tr(label), metric)
                 if forms.is_length(label):
-                    texts[key] = new[key]  # mudar .value por código nem sempre chama on_change
-                    widgets[key].value = new[key]
+                    widgets[key].value = texts[key]  # mudar .value por código nem sempre chama on_change
             refresh()
 
     async def _selftest(self, path: str | None) -> None:
-        """Percorre todas as páginas em mil e em mm; grava OK/erros em `path` (e no stdout) e fecha."""
+        """Percorre todas as páginas em mil, em mm e em inglês; grava OK/erros em `path` (e no stdout) e fecha."""
         problems, seen = [], {}
-        names = [str(i.value) for i in self.picker.items]
-        for metric in (False, True):
-            if metric:
-                self.picker.value = OPTIONS_PAGE
+        self.saving = False
+        if i18n.language() != "pt":
+            self.open_page(OPTIONS_PAGE)
+            await asyncio.sleep(0.2)
+            self.lang_widget.value = "Português"
+            await asyncio.sleep(0.5)
+        for step in ("mil", "mm", "en"):
+            if step != "mil":
+                self.open_page(OPTIONS_PAGE)
                 await asyncio.sleep(0.2)
-                self.unit_widget.value = "mm"
-                await asyncio.sleep(0.2)
-            for name in names:
-                self.picker.value = name
+                if step == "mm":
+                    self.unit_widget.value = "mm"
+                else:
+                    self.lang_widget.value = "English"
+                await asyncio.sleep(0.5)
+            for name in PAGE_IDS:
+                self.open_page(name)
                 await asyncio.sleep(0.1)
                 box = self.results.get(name)
                 if box is None:
                     continue
                 texts = [c.text for c in box.children]
                 if not texts or any(t.startswith("⚠") for t in texts):
-                    problems.append(f"{name} ({'mm' if metric else 'mil'}): {texts[:2]}")
+                    problems.append(f"{name} ({step}): {texts[:2]}")
+                if step == "en":
+                    pt = [t for t in texts + list(self.page_ids) if i18n.looks_portuguese(t)]
+                    if pt:
+                        problems.append(f"{name} em inglês ainda tem português: {pt[:3]}")
                 first = texts[1] if len(texts) > 1 else ""
-                if metric and name == "Er Effective" and first != seen.get(name):
-                    problems.append(f"Er Effective muda com a unidade: {seen.get(name)} vs {first}")
+                if step == "mm" and name == "Er efetivo" and first != seen.get(name):
+                    problems.append(f"Er efetivo muda com a unidade: {seen.get(name)} vs {first}")
                 seen.setdefault(name, first)
         other = forms.MATERIALS[1]
-        self.picker.value = OPTIONS_PAGE
+        self.open_page(OPTIONS_PAGE)
         await asyncio.sleep(0.2)
         self.material_widget.value = other["name"]
         await asyncio.sleep(0.3)
@@ -231,7 +313,7 @@ class TitanPCB(toga.App):
         heavy = _defaults(fields) | {"l": "10000", "tr": "0.05"}
         forms.calculate(idx, heavy, forms.make_options(_defaults(forms.OPTION_FIELDS)))
         slow = time.perf_counter() - t0
-        verdict = f"OK {len(names)} páginas, mil e mm" if not problems else "FALHOU: " + " | ".join(problems)
+        verdict = f"OK {len(PAGE_IDS)} páginas, mil, mm e inglês" if not problems else "FALHOU: " + " | ".join(problems)
         verdict += f" (crosstalk com perdas, pior caso: {slow:.2f} s)"
         print(f"TITAN_PCB_SELFTEST: {verdict}", flush=True)
         if path:
@@ -242,7 +324,10 @@ class TitanPCB(toga.App):
     # --------------------------------------------------------------- páginas
     def _calc_page(self, index: int):
         title, fields, _, note = forms.TABS[index]
-        texts = forms.convert_lengths(fields, _defaults(fields), True) if self.metric else _defaults(fields)
+        if index not in self.page_texts:
+            d = _defaults(fields)
+            self.page_texts[index] = forms.convert_lengths(fields, d, True) if self.metric else d
+        texts = self.page_texts[index]
         result = toga.Box(direction=COLUMN, margin_top=14)
         self.results[title] = result
         canvas = toga.Canvas(height=FIG_HEIGHT, margin_top=12)
@@ -259,14 +344,14 @@ class TitanPCB(toga.App):
             try:
                 rows, state["fig"] = forms.calculate_with_figure(index, texts, self.options())
             except forms.ERRORS as e:
-                result.add(toga.Label(_wrap(f"⚠ {e}"), color=RED))
+                result.add(toga.Label(_wrap(f"⚠ {forms.error_text(e)}"), color=RED))
                 state["fig"] = None
                 draw_figure(canvas, None, *state["size"])
                 return
             try:
                 draw_figure(canvas, state["fig"], *state["size"])
             except Exception as e:  # a figura nunca derruba a página; o autoteste pega o "⚠"
-                result.add(toga.Label(_wrap(f"⚠ figura: {e}"), color=RED))
+                result.add(toga.Label(_wrap(tr("⚠ figura: {error}", error=e)), color=RED))
             for label, value in rows:
                 if label:
                     result.add(toga.Label(label, color=GREY, margin_top=6))
@@ -284,7 +369,8 @@ class TitanPCB(toga.App):
         children = [form, canvas, result] if title in figures.FIGURES else [form, result]
         body = toga.Box(children=children, direction=COLUMN, margin=12)
         if note:
-            body.add(toga.Label(_wrap(note), color=GREY, margin_top=14))
+            body.add(toga.Label(_wrap(tr(note)), color=GREY, margin_top=14))
+        _glossary(body, i18n.glossary(title))
         return toga.ScrollContainer(content=body, horizontal=False, flex=1), refresh
 
     def _options_page(self):
@@ -292,9 +378,9 @@ class TitanPCB(toga.App):
 
         def refresh():
             try:
-                info.text = f"Cobre total: {forms.mil(self.options().total_copper_mil)}"
+                info.text = tr("Cobre total: {copper}", copper=forms.mil(self.options().total_copper_mil))
             except forms.ERRORS as e:
-                info.text = _wrap(f"⚠ {e}")
+                info.text = _wrap(f"⚠ {forms.error_text(e)}")
 
         def on_change(key):
             # ponytail: nada de reembrulhar o on_change do Toga: o getter devolve um
@@ -305,10 +391,13 @@ class TitanPCB(toga.App):
                     widgets[k].value = value
             elif key == "units":
                 self.set_units(self.options_texts["units"] == "mm")
+            elif key == "lang":
+                self.loop.call_soon(self._rebuild)  # refaz a tela fora do on_change do próprio seletor
+                return
             refresh()
 
         form, widgets, _ = _form(forms.OPTION_FIELDS, self.options_texts, on_change)
-        self.unit_widget, self.material_widget = widgets["units"], widgets["material"]
+        self.unit_widget, self.material_widget, self.lang_widget = widgets["units"], widgets["material"], widgets["lang"]
         body = toga.Box(children=[form, info], direction=COLUMN, margin=12)
         return toga.ScrollContainer(content=body, horizontal=False, flex=1), refresh
 
@@ -317,7 +406,7 @@ class TitanPCB(toga.App):
         holder = {"table": None}
 
         def load(widget=None):
-            cols, rows = forms.table_rows(choice.value)
+            cols, rows = forms.table_rows(names[choice.value])
             # "_" vira mnemônico no GTK e some do título
             table = toga.Table(columns=[c.replace("_", " ") for c in cols], data=rows, flex=1, margin_top=8)
             if holder["table"]:
@@ -326,7 +415,8 @@ class TitanPCB(toga.App):
                 box.add(table)
             holder["table"] = table
 
-        choice = toga.Selection(items=list(forms.TABLES), on_change=load)
+        names = {tr(name): name for name in forms.TABLES}
+        choice = toga.Selection(items=list(names), on_change=load)
         box.add(choice)
         load()
         return box, lambda: None

@@ -12,6 +12,7 @@ from .constants import MIL_TO_MM, oz_to_mil
 from .drawing import (ACCENT, AIR, COPPER, COPPER_DARK, DIELECTRIC, DIELECTRIC_EDGE, DIM, GRID, INK, MUTED,
                       PLANE, SERIES, Figure, nice_ticks, fmt_tick, plot)
 from .figures import W, Section
+from .i18n import tr
 
 
 def _len(mil: float, metric: bool) -> str:
@@ -20,7 +21,9 @@ def _len(mil: float, metric: bool) -> str:
     return f"{x:.3g} {u}" if abs(x) < 1000 else f"{x:.0f} {u}"
 
 
-def _row(rows, prefix):
+def _row(rows, key):
+    """Valor da linha cujo rótulo (já traduzido pelo forms) começa como o da chave, até o 1º marcador."""
+    prefix = tr(key).split("{")[0]
     return next((b for a, b in rows if a.startswith(prefix)), "")
 
 
@@ -46,23 +49,24 @@ def _fusing(v, o, rows):
     x0 = sec.wm / 2 - w / 2
     sec.trapezoid(x0, base_y - t, w, _etch_top(w, t, o.etch_factor), t, min_px=6)
     sec.hdim(x0, x0 + w, base_y - t, f"W {L(w)}", True, 12)
-    fig.text(14, 18, f"cobre {L(t)} · etch {o.etch_factor}", INK, 11, "start", True)
+    etch = tr("nenhum") if o.etch_factor == "none" else o.etch_factor
+    fig.text(14, 18, tr("cobre {t} · etch {etch}", t=L(t), etch=etch), INK, 11, "start", True)
     area = _row(rows, "Área da seção")
     if metric and area:
         area = f"{float(area.split()[0]) * MIL_TO_MM ** 2:.4g} mm²"
-    fig.text(99, 160, f"seção {area}", DIM, 11, "middle")
+    fig.text(99, 160, tr("seção {area}", area=area), DIM, 11, "middle")
     here = float(_row(rows, "Corrente de fusão").split()[0])
     tm = v["t"]
-    msg = f"{here:.4g} A funde em {tm:g} s" if here > 0 else "etch consome a trilha"
+    msg = tr("{i} A funde em {t} s", i=f"{here:.4g}", t=f"{tm:g}") if here > 0 else tr("etch consome a trilha")
     fig.text(99, 186, msg, ACCENT, 12, "middle", True)
-    fig.note(f"Onderdonk · ambiente {o.ambient_temp_c:g} °C" + (f" · ×{k:g}" if k != 1 else ""))
+    fig.note(tr("Onderdonk · ambiente {amb} °C", amb=f"{o.ambient_temp_c:g}") + (f" · ×{k:g}" if k != 1 else ""))
     if here <= 0:
         return fig
     # I ∝ 1/√t: quatro décadas de tempo em volta do escolhido
     e = math.floor(math.log10(tm))
     ts = [10 ** (e - 2 + i / 10) for i in range(51)]
     plot(fig, (232, 34, 194, 196), [("", [(x, here * math.sqrt(tm / x)) for x in ts], SERIES[0])],
-         xlabel="tempo até fundir (s)", ylabel="corrente de fusão (A)", xlog=True, ylog=True,
+         xlabel=tr("tempo até fundir (s)"), ylabel=tr("corrente de fusão (A)"), xlog=True, ylog=True,
          markers=[(tm, here, f"{here:.4g} A", ACCENT)])
     return fig
 
@@ -88,8 +92,8 @@ def _spacing(v, o, rows):
     fig.text(sec.x(m + cw / 2), ylab, f"{volts:g} V", ACCENT, 11, "middle", True)
     fig.text(sec.x(m + 1.5 * cw + s), ylab, "0 V", INK, 11, "middle", True)
     fig.text(14, 18, dev, INK, 12, "start", True)
-    fig.text(14, 34, f"faixa {spacing.range_for_voltage(volts)}", MUTED, 11)
-    fig.note(f"IPC-2221C · trilhas de {L(cw)} para referência de tamanho")
+    fig.text(14, 34, tr("faixa {range}", range=spacing.range_for_voltage(volts)), MUTED, 11)
+    fig.note(tr("IPC-2221C · trilhas de {w} para referência de tamanho", w=L(cw)))
     # tabela em degraus; acima de 500 V cresce em reta
     k = MIL_TO_MM if metric else 1
     xmax = max(volts * 2, 20)
@@ -99,8 +103,8 @@ def _spacing(v, o, rows):
         if top_v < xmax:
             pts += [(top_v, f(top_v)), (top_v, f(top_v + 1e-6))]
     pts.append((xmax, f(xmax)))
-    plot(fig, (262, 52, 164, 170), [("", pts, SERIES[0])], xlabel="tensão (V)",
-         ylabel=f"espaçamento mín. ({'mm' if metric else 'mil'})", xlim=(0, xmax), ylim=(0, pts[-1][1] * 1.25),
+    plot(fig, (262, 52, 164, 170), [("", pts, SERIES[0])], xlabel=tr("tensão (V)"),
+         ylabel=tr("espaçamento mín. ({unit})", unit="mm" if metric else "mil"), xlim=(0, xmax), ylim=(0, pts[-1][1] * 1.25),
          markers=[(volts, s * k, L(s), ACCENT)])
     return fig
 
@@ -109,7 +113,8 @@ def _spacing(v, o, rows):
 def _thermal(v, o, rows):
     fig = Figure(W, 270)
     ta = o.ambient_temp_c
-    chains = [("Dispositivo", "junção", v["rth"], v["p"], ACCENT), ("Dissipador", "dissipador", v["rhs"], v["ph"], SERIES[2])]
+    chains = [(tr("Dispositivo"), tr("junção"), v["rth"], v["p"], ACCENT),
+              (tr("Dissipador"), tr("dissipador"), v["rhs"], v["ph"], SERIES[2])]
     temps = [ta + r * p for _, _, r, p, _ in chains]
     # circuito térmico: nó quente —Rth— ambiente, com o calor P fluindo
     for i, ((title, node, r, p, color), tt) in enumerate(zip(chains, temps)):
@@ -122,7 +127,7 @@ def _thermal(v, o, rows):
         fig.line(zig, INK, 1.5)
         fig.text(130, y - 12, f"{r:g} °C/W", INK, 10, "middle")
         fig.rect(176, y - 18, 70, 36, GRID, MUTED)
-        fig.text(211, y - 3, "ambiente", INK, 10, "middle")
+        fig.text(211, y - 3, tr("ambiente"), INK, 10, "middle")
         fig.text(211, y + 11, f"{ta:g} °C", INK, 11, "middle", True)
         fig.arrow(100, y + 26, 160, y + 26, color, 1.5)
         fig.text(130, y + 40, f"P = {p:g} W", color, 10, "middle")
@@ -137,7 +142,7 @@ def _thermal(v, o, rows):
         fig.line([(ax, py(c)), (428, py(c))], GRID, 1)
         fig.text(ax - 4, py(c) + 3.5, fmt_tick(c), MUTED, 10, "end")
     fig.line([(ax, by), (ax, by + bh)], MUTED, 1)
-    fig.text(ax - 30, by - 18, "temperatura (°C)", INK, 11)
+    fig.text(ax - 30, by - 18, tr("temperatura (°C)"), INK, 11)
     for i, ((_, node, _, _, color), tt) in enumerate(zip(chains, temps)):
         x = 312 + i * 50
         fig.rect(x, min(py(ta), py(tt)), 34, max(abs(py(tt) - py(ta)), 1.5), color, None)
@@ -146,7 +151,7 @@ def _thermal(v, o, rows):
     fig.line([(ax, py(ta)), (428, py(ta))], INK, 1.2)
     fig.line([(ax, py(125)), (428, py(125))], ACCENT, 1, (5, 4))
     fig.text(428, py(125) - 3, "125 °C", ACCENT, 9, "end")
-    fig.note("T = ambiente + Rth × P (cada seção por si) · tracejado: Tj máx. comum")
+    fig.note(tr("T = ambiente + Rth × P (cada seção por si) · tracejado: Tj máx. comum"))
     return fig
 
 
@@ -169,8 +174,8 @@ def _wire(v, o, rows):
         fig.circle(cx, 72, max(d * s / 2, 1), COPPER if sel else GRID, COPPER_DARK if sel else MUTED, 1.5 if sel else 1)
         fig.text(cx, 124, f"AWG {n}", ACCENT if sel else INK, 11, "middle", True)
         fig.text(cx, 138, f"Ø {L(d)}", DIM if sel else MUTED, 10, "middle")
-        fig.text(cx, 151, f"{r['max_amps_chassis']:g} A chassi", INK if sel else MUTED, 10, "middle")
-    fig.text(8, 18, "bitolas vizinhas em escala", INK, 11, "start", True)
+        fig.text(cx, 151, tr("{a} A chassi", a=f"{r['max_amps_chassis']:g}"), INK if sel else MUTED, 10, "middle")
+    fig.text(8, 18, tr("bitolas vizinhas em escala"), INK, 11, "start", True)
     # queda de tensão × comprimento com a carga digitada
     lmax = max(v["l"] * 2, 1e-9)
     series = []
@@ -179,12 +184,12 @@ def _wire(v, o, rows):
             ohm = r["ohms_per_1000ft"] / 1000
             color = ACCENT if n == v["awg"] else SERIES[0] if j == 0 else SERIES[2]
             series.append((f"AWG {n}", [(0, 0), (lmax, v["a"] * ohm * lmax)], color))
-    here = float(_row(rows, "Queda de tensão").split()[0])
+    here = float(_row(rows, "Queda de tensão (1 condutor)").split()[0])
     ends = [pts[1][1] for _, pts, _ in series]
     y0, y1 = min(0, *ends) * 1.08, max(0, *ends) * 1.08
     y1 = y1 if y1 > y0 else 1
-    plot(fig, (62, 190, 320, 90), series, xlabel=f"comprimento (ft) · carga {v['a']:g} A",
-         ylabel="queda de tensão (V)", xlim=(0, lmax), ylim=(y0, y1), legend=False,
+    plot(fig, (62, 190, 320, 90), series, xlabel=tr("comprimento (ft) · carga {a} A", a=f"{v['a']:g}"),
+         ylabel=tr("queda de tensão (V)"), xlim=(0, lmax), ylim=(y0, y1), legend=False,
          markers=[(v["l"], here, f"{here:.3g} V", ACCENT)])
     for (label, _, color), e in zip(series, ends):  # rótulo na ponta de cada reta
         fig.text(386, 280 - (e - y0) / (y1 - y0) * 90 + 3.5, label, color, 10)
@@ -227,33 +232,35 @@ def _via(v, o, rows):
         sec.box(c - pad / 2, tc + h, pad, tc, COPPER, COPPER_DARK, 2)
     # cotas: pad em cima, abertura (ou furo) embaixo, altura à direita; microvia: furo no topo
     if kind == "microvia":
-        sec.hdim(c - d / 2, c + d / 2, 0, f"furo {L(d)}", True, 10)
-        sec.hdim(c - pad / 2, c + pad / 2, h + 2 * tc, f"pad {L(v['pad'])}", False, 14)
+        sec.hdim(c - d / 2, c + d / 2, 0, tr("furo {d}", d=L(d)), True, 10)
+        sec.hdim(c - pad / 2, c + pad / 2, h + 2 * tc, tr("pad {d}", d=L(v['pad'])), False, 14)
     else:
-        sec.hdim(c - pad / 2, c + pad / 2, 0, f"pad {L(v['pad'])}", True, 10)
+        sec.hdim(c - pad / 2, c + pad / 2, 0, tr("pad {d}", d=L(v['pad'])), True, 10)
     if kind == "multicamada":
         yp = sec.y(tc + 2 * h / 3)
         for x in (c - ap / 2, c + ap / 2):
             fig.line([(sec.x(x), yp), (sec.x(x), sec.y(h + 2 * tc) + 14)], DIM, 0.8, (2, 2))
-        sec.hdim(c - ap / 2, c + ap / 2, h + 2 * tc, f"abertura {L(v['ap'])}", False, 14)
+        sec.hdim(c - ap / 2, c + ap / 2, h + 2 * tc, tr("abertura {d}", d=L(v['ap'])), False, 14)
     elif kind == "2 camadas":
-        sec.hdim(c - d / 2, c + d / 2, h + 2 * tc, f"furo {L(d)}", False, 14)
+        sec.hdim(c - d / 2, c + d / 2, h + 2 * tc, tr("furo {d}", d=L(d)), False, 14)
     sec.vdim(wm, tc, tc + h, f"H {L(h)}")
-    fig.text(8, 18, f"via {kind} · furo {L(d)} · plating {L(t)}", INK, 11, "start", True)
+    fig.text(8, 18, tr("via {kind} · furo {d} · plating {t}", kind=tr(kind), d=L(d), t=L(t)), INK, 11, "start", True)
     # resultados principais em coluna
     y = 62
-    for label, key in (("aspecto", "Razão"), ("L", "Indutância"), ("C", "Capacitância"), ("Z", "Impedância"),
-                       ("R", "Resistência DC"), ("I", "Corrente p/"), ("Rth", "Resistência térmica")):
+    for label, key in ((tr("aspecto"), "Razão de aspecto"), ("L", "Indutância"), ("C", "Capacitância"),
+                       ("Z", "Impedância"), ("R", "Resistência DC"), ("I", "Corrente p/ +{rise} °C"),
+                       ("Rth", "Resistência térmica")):
         val = _row(rows, key)
         if not val or val == "—":
             continue
         warn = "⚠" in val
         fig.text(318, y, label, MUTED, 11, "end")
-        fig.text(324, y, val.split("  ")[0], ACCENT if warn or key == "Corrente p/" else INK, 11, "start", warn or key == "Corrente p/")
+        fig.text(324, y, val.split("  ")[0], ACCENT if warn or label == "I" else INK, 11, "start", warn or label == "I")
         y += 20
-    if "⚠" in _row(rows, "Razão"):
-        fig.text(324, y, "acima do limite", ACCENT, 10)
-    fig.note(f"Er {o.substrate_er:g} · corrente para +{o.temp_rise_c:g} °C · em escala (cobre c/ mínimo visível)")
+    if "⚠" in _row(rows, "Razão de aspecto"):
+        fig.text(324, y, tr("acima do limite"), ACCENT, 10)
+    fig.note(tr("Er {er} · corrente para +{rise} °C · em escala (cobre c/ mínimo visível)",
+                er=f"{o.substrate_er:g}", rise=f"{o.temp_rise_c:g}"))
     return fig
 
 
@@ -276,7 +283,7 @@ def _diff_via(v, o, rows):
     sec.hdim(x1, x2, 0, f"S {L(s)}", True, 6)
     sec.hdim(x1 - ww / 2, x1 + ww / 2, hm, f"W {L(ww)}", False, 6)
     sec.vdim(wm, yc - hh / 2, yc + hh / 2, f"H {L(hh)}", True, 6)
-    fig.text(14, 18, f"vista de cima · broca {L(d)}", INK, 11, "start", True)
+    fig.text(14, 18, tr("vista de cima · broca {d}", d=L(d)), INK, 11, "start", True)
     # vista lateral (fora de escala): o trecho abaixo da camada de saída é o stub
     stub = float(_row(rows, "Comprimento máx. do stub").split()[0]) / (MIL_TO_MM if metric else 1)
     by, bh, vx = 222, 52, 110
@@ -286,17 +293,17 @@ def _diff_via(v, o, rows):
     fig.line([(20, by - 2), (vx, by - 2)], COPPER_DARK, 3)
     fig.line([(vx, by + bh * 0.4), (204, by + bh * 0.4)], COPPER_DARK, 3)
     fig.dim(vx + 14, by + bh * 0.4, vx + 14, by + bh, f"stub ≤ {L(stub)}", -1, ACCENT, 10)
-    fig.text(14, by - 10, "vista lateral (fora de escala)", MUTED, 10)
+    fig.text(14, by - 10, tr("vista lateral (fora de escala)"), MUTED, 10)
     zd = _row(rows, "Zdiff")
-    fig.text(14, 196, f"Zdiff {zd} · alvo {v['z0']:g} Ω", INK, 10)
-    fig.note(f"Simonovich · Er {o.substrate_er:g} · anisotropia {v['an']:g} %")
+    fig.text(14, 196, tr("Zdiff {zd} · alvo {z0} Ω", zd=zd, z0=f"{v['z0']:g}"), INK, 10)
+    fig.note(tr("Simonovich · Er {er} · anisotropia {an} %", er=f"{o.substrate_er:g}", an=f"{v['an']:g}"))
     b = v["baud"]
     if b <= 0:
         return fig
     k = MIL_TO_MM if metric else 1
     xs = [b * (0.4 + 2.6 * i / 40) for i in range(41)]
     plot(fig, (268, 40, 158, 196), [("", [(x, stub * k * b / x) for x in xs], SERIES[0])],
-         xlabel="taxa (GBaud)", ylabel=f"stub máximo ({'mm' if metric else 'mil'})",
+         xlabel=tr("taxa (GBaud)"), ylabel=tr("stub máximo ({unit})", unit="mm" if metric else "mil"),
          markers=[(b, stub * k, L(stub), ACCENT)], xlim=(xs[0], xs[-1]))
     return fig
 
