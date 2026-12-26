@@ -19,6 +19,30 @@ OPTIONS_PAGE = "Opções (cobre, substrato, unidades)"
 TABLES_PAGE = "Tabelas mecânicas"
 
 
+INK, GREY, RED, BLUE = "#1f2328", "#666666", "#b00020", "#1f5fa8"
+BACK, NAV_BACK, NAV_ON, CARD, EDGE = "#fafbfc", "#f3f5f8", "#dbe7f5", "#ffffff", "#c9d0d8"
+
+
+def _style(root) -> None:
+    """Cores claras por cima do tema clam, que é o mesmo em todo sistema."""
+    st = ttk.Style(root)
+    st.theme_use("clam")
+    root.configure(background=BACK)
+    st.configure(".", background=BACK, foreground=INK, bordercolor=EDGE, lightcolor=BACK, darkcolor=BACK,
+                 troughcolor=NAV_BACK, focuscolor=BLUE)
+    for w in ("TEntry", "TCombobox"):
+        st.configure(w, fieldbackground=CARD, lightcolor=CARD, darkcolor=CARD, padding=4, arrowcolor=GREY)
+        st.map(w, bordercolor=[("focus", BLUE)], fieldbackground=[("readonly", CARD)])
+    st.map("TCombobox", selectbackground=[("readonly", CARD)], selectforeground=[("readonly", INK)])
+    st.configure("Card.TFrame", background=CARD)
+    st.configure("Card.TLabel", background=CARD)
+    st.configure("Vertical.TScrollbar", background=EDGE, arrowcolor=GREY)
+    st.configure("Nav.Treeview", background=NAV_BACK, fieldbackground=NAV_BACK, foreground=INK, borderwidth=0, rowheight=25)
+    st.map("Nav.Treeview", background=[("selected", NAV_ON)], foreground=[("selected", BLUE)])
+    st.layout("Nav.Treeview", [("Treeview.treearea", {"sticky": "nswe"})])  # sem a moldura
+    st.layout("Nav.Treeview.Item", [("Treeitem.padding", {"sticky": "nswe", "children": [("Treeitem.text", {"sticky": "w"})]})])
+
+
 _ANCHOR = {"start": "sw", "middle": "s", "end": "se"}
 
 
@@ -69,10 +93,10 @@ class Field:
         self.var = tk.StringVar(value=self._shown(value))
         if choices:
             shown = [forms.choice_text(choices, c) for c in choices]
-            widget = ttk.Combobox(parent, textvariable=self.var, values=shown, state="readonly", width=20)
+            widget = ttk.Combobox(parent, textvariable=self.var, values=shown, state="readonly", width=max(12, *map(len, shown)) if max(map(len, shown)) < 34 else 34)
         else:
-            widget = ttk.Entry(parent, textvariable=self.var, width=22)
-        widget.grid(row=row, column=1, sticky="w", pady=3)
+            widget = ttk.Entry(parent, textvariable=self.var, width=12)
+        widget.grid(row=row, column=1, sticky="e", pady=3)
         self.var.trace_add("write", lambda *_: on_change())
 
     def _shown(self, value: str) -> str:
@@ -100,7 +124,7 @@ def _fields(parent, fields, texts, on_change, metric=False) -> dict[str, Field]:
 
 class CalcTab(ttk.Frame):
     def __init__(self, master, app, index, texts=None):
-        super().__init__(master, padding=14)
+        super().__init__(master, padding=(20, 14))
         self.app, self.index = app, index
         title, fields, _, note = forms.TABS[index]
         if texts is None:
@@ -108,23 +132,28 @@ class CalcTab(ttk.Frame):
             if app.metric:
                 texts = forms.convert_lengths(fields, texts, True)
         form = ttk.Frame(self)
-        form.grid(row=0, column=0, sticky="nw")
+        ttk.Label(self, text=forms.page_title(title), font=("TkDefaultFont", 16, "bold")).grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 10))
+        form.grid(row=1, column=0, sticky="nw")
         self.vars = _fields(form, fields, texts, self.refresh, app.metric)
-        box = ttk.LabelFrame(self, text=tr("Resultado"), padding=10)
-        box.grid(row=1, column=0, sticky="ew", pady=(16, 0))
-        self.out = ttk.Label(box, font="TkFixedFont", justify="left", anchor="nw")
-        self.out.pack(anchor="w")
-        if note:
-            ttk.Label(self, text=tr(note), foreground="#666", wraplength=420, justify="left").grid(
-                row=2, column=0, sticky="w", pady=(12, 0))
         side = ttk.Frame(self)
-        side.grid(row=0, column=1, rowspan=3, sticky="nsew", padx=(18, 0))
+        side.grid(row=1, column=1, sticky="nsew", padx=(24, 0))
         self.fig = None
         self.canvas = tk.Canvas(side, background="white", highlightthickness=0, width=420, height=300)
         self.canvas.pack(fill="x")
         self.canvas.bind("<Configure>", lambda _e: draw_figure(self.canvas, self.fig))
-        _glossary(side, i18n.glossary(title))
-        self.columnconfigure(1, weight=1, minsize=420)
+        self.card = ttk.Frame(side, style="Card.TFrame", padding=14)
+        self.card.pack(fill="x", pady=(12, 0))
+        self.card.columnconfigure(0, weight=1)
+        self.shown = ""  # o resultado em texto corrido
+        if note:
+            label = ttk.Label(side, text=tr(note), foreground=GREY, wraplength=520, justify="left")
+            label.pack(anchor="w", pady=(10, 0))
+            label.bind("<Configure>", lambda _e: label.configure(wraplength=max(side.winfo_width() - 10, 300)))
+        help_box = ttk.Frame(self)  # a explicação ocupa o que sobra debaixo dos campos
+        help_box.grid(row=2, column=0, sticky="nsew", pady=(8, 0))
+        _glossary(help_box, i18n.glossary(title))
+        side.grid_configure(rowspan=2)
+        self.columnconfigure(1, weight=1, minsize=460)
         self.rowconfigure(2, weight=1)
 
     def texts(self) -> dict[str, str]:
@@ -143,13 +172,34 @@ class CalcTab(ttk.Frame):
         try:
             rows, self.fig = forms.calculate_with_figure(self.index, self.texts(), self.app.options())
         except forms.ERRORS as e:
-            self.out.configure(text=f"⚠ {forms.error_text(e)}", foreground="#b00020")
+            self._show([("", f"⚠ {forms.error_text(e)}")])
             self.fig = None
             draw_figure(self.canvas, None)
             return
         draw_figure(self.canvas, self.fig)
-        width = max(len(label) for label, _ in rows)
-        self.out.configure(text="\n".join(f"{a:<{width}}   {b}" for a, b in rows), foreground="")
+        self._show(rows)
+
+    def _show(self, rows) -> None:
+        """A primeira linha é a manchete; as outras, rótulo à esquerda e valor à direita."""
+        self.shown = "\n".join(f"{a}   {b}".strip() for a, b in rows)
+        for w in self.card.winfo_children():
+            w.destroy()
+
+        def put(text, row, column=0, span=1, color=GREY, font=None, sticky="w", pady=1):
+            ttk.Label(self.card, text=text, style="Card.TLabel", foreground=color, font=font or "TkDefaultFont", justify="left",
+                      wraplength=520 if span == 2 else 0).grid(row=row, column=column, columnspan=span, sticky=sticky, pady=pady)
+
+        bold, head = ("TkDefaultFont", 10, "bold"), True
+        for i, (label, value) in enumerate(rows):
+            if not label:
+                put(value, 2 * i, span=2, color=RED if "⚠" in value else INK, font=bold if value else ("TkDefaultFont", 4))
+                continue
+            put(label, 2 * i)
+            if head:
+                put(value, 2 * i + 1, span=2, color=BLUE, font=("TkDefaultFont", 15, "bold"), pady=(0, 6))
+            else:
+                put(value, 2 * i, column=1, color=INK, font=bold, sticky="e")
+            head = False
 
 
 def _glossary(parent, entries) -> None:
@@ -174,7 +224,8 @@ def _glossary(parent, entries) -> None:
 
 class TablesTab(ttk.Frame):
     def __init__(self, master):
-        super().__init__(master, padding=14)
+        super().__init__(master, padding=(20, 14))
+        ttk.Label(self, text=tr(TABLES_PAGE), font=("TkDefaultFont", 16, "bold")).pack(anchor="w", pady=(0, 10))
         self.names = {tr(name): name for name in forms.TABLES}
         self.choice = tk.StringVar(value=next(iter(self.names)))
         box = ttk.Combobox(self, textvariable=self.choice, values=list(self.names), state="readonly", width=30)
@@ -201,7 +252,7 @@ class TablesTab(ttk.Frame):
 class App(ttk.Frame):
     def __init__(self, root: tk.Tk, state: dict | None = None):
         """`state` (de `state()`) refaz a janela noutro idioma sem perder o que foi digitado."""
-        super().__init__(root, padding=8)
+        super().__init__(root)
         self.root = root
         root.title(f"Titan PCB {__version__}")
         self.pack(fill="both", expand=True)
@@ -210,33 +261,43 @@ class App(ttk.Frame):
         opts["lang"] = next(name for name, code in i18n.LANGUAGES.items() if code == i18n.language())
         self.metric = opts["units"] == "mm"
 
-        # ponytail: lista lateral em vez de ttk.Notebook (as abas não cabem na largura);
-        # as Opções são a primeira página da lista, como no app Toga, para sobrar lugar à figura
-        self.nav = tk.Listbox(self, exportselection=False, activestyle="none", width=30)
-        self.nav.pack(side="left", fill="y", padx=(0, 8))
+        # lista lateral agrupada (iid = índice da página; os grupos não se selecionam)
+        self.nav = ttk.Treeview(self, show="tree", selectmode="browse", style="Nav.Treeview")
+        self.nav.column("#0", width=262)
+        self.nav.tag_configure("group", foreground=GREY, font=("TkDefaultFont", 8, "bold"))
+        self.nav.pack(side="left", fill="y")
         body = ttk.Frame(self)
         body.pack(side="left", fill="both", expand=True)
         body.rowconfigure(0, weight=1)
         body.columnconfigure(0, weight=1)
 
-        side = ttk.Frame(body, padding=14)
+        page = ttk.Frame(body, padding=(20, 14))
+        ttk.Label(page, text=tr("Opções"), font=("TkDefaultFont", 16, "bold")).pack(anchor="w", pady=(0, 10))
+        side = ttk.Frame(page)
+        side.pack(anchor="w")
         self.opts = _fields(side, forms.OPTION_FIELDS, opts, self.refresh_all)
         self.opts["material"].var.trace_add("write", self._material_changed)
         self.opts["units"].var.trace_add("write", self._units_changed)
         self.opts["lang"].var.trace_add("write", self._language_changed)
-        self.copper_info = ttk.Label(side, foreground="#666")
+        self.copper_info = ttk.Label(side, foreground=GREY)
         self.copper_info.grid(row=len(self.opts), column=0, columnspan=2, sticky="w", pady=(10, 0))
 
         tab_texts = state.get("tabs") or [None] * len(forms.TABS)
         self.tabs = [CalcTab(body, self, i, tab_texts[i]) for i in range(len(forms.TABS))]
-        self.pages = [side] + self.tabs + [TablesTab(body)]
-        titles = (["⚙ " + tr(OPTIONS_PAGE)] + [forms.page_title(t[0]) for t in forms.TABS] + [tr(TABLES_PAGE)])
-        for title, page in zip(titles, self.pages):
-            self.nav.insert("end", title)
-            page.grid(row=0, column=0, sticky="nsew")
-        self.nav.bind("<<ListboxSelect>>", lambda _: self.select(self.nav.curselection()[0]))
-        self.page = 1
-        self.select(state.get("page", 1))
+        self.pages = [page] + self.tabs + [TablesTab(body)]
+        for p in self.pages:
+            p.grid(row=0, column=0, sticky="nsew")
+        ids = [OPTIONS_PAGE] + [t[0] for t in forms.TABS] + [TABLES_PAGE]
+        self.nav.insert("", "end", iid="0", text="   " + tr("Opções"))
+        for group, names in forms.NAV:
+            self.nav.insert("", "end", text=" " + tr(group).upper(), tags="group")
+            for name in names:
+                self.nav.insert("", "end", iid=str(ids.index(name)), text="   " + tr(name).removeprefix("Padstack: "))
+        self.nav.bind("<<TreeviewSelect>>", self._picked)
+        self.nav.bind("<Up>", lambda _e: self._step(-1))
+        self.nav.bind("<Down>", lambda _e: self._step(1))
+        self.page = 2
+        self.select(state.get("page", 2))
         self.refresh_all()
 
     def state(self) -> dict:
@@ -257,9 +318,19 @@ class App(ttk.Frame):
 
     def select(self, index: int) -> None:
         self.page = index
-        self.nav.selection_clear(0, "end")
-        self.nav.selection_set(index)
+        if self.nav.selection() != (str(index),):
+            self.nav.selection_set(str(index))
+        self.nav.see(str(index))
         self.pages[index].tkraise()
+
+    def _picked(self, _event) -> None:
+        chosen = (self.nav.selection() or ("",))[0]
+        self.select(int(chosen) if chosen.isdigit() else self.page)  # cabeçalho de grupo: fica onde está
+
+    def _step(self, step: int) -> str:
+        order = [i for i in self.nav.get_children() if i.isdigit()]
+        self.select(int(order[max(0, min(len(order) - 1, order.index(str(self.page)) + step))]))
+        return "break"
 
     def _units_changed(self, *_):
         metric = self.opts["units"].get() == "mm"
@@ -286,8 +357,9 @@ class App(ttk.Frame):
 
 def main() -> int:
     root = tk.Tk()
-    root.minsize(1180, 640)
-    ttk.Style(root).theme_use("clam")
+    root.minsize(1140, 640)
+    root.geometry("1240x820")
+    _style(root)
     i18n.set_language(i18n.saved_language(SETTINGS))
     App(root)
     root.mainloop()

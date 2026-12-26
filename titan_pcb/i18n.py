@@ -90,7 +90,7 @@ def save_language(path, lang: str) -> None:
 
 
 _PT_MARKS = re.compile(r"[ãõçáéíóúâêôàÃÕÇÁÉÍÓÚÂÊÔ]|\b(?:de|da|das|dos|com|sem|não|para|uma|pela|pelo|entre|"
-                       r"cada|também|largura|espessura|corrente|tensão|trilha|furo|placa|camada|abaixo|acima)\b",
+                       r"cada|também|largura|espessura|corrente|tensão|trilha|furo|placa|camada|abaixo|acima|perto|longe)\b",
                        re.IGNORECASE)
 
 

@@ -1,6 +1,7 @@
 """Interface Toga, a mesma no desktop e no celular.
 
-Seletor de calculadora no topo; abaixo, campos empilhados e o resultado.
+Celular: seletor de calculadora no topo; abaixo, campos empilhados, figura e resultado.
+PC: lista de páginas à esquerda, campos e resultado no meio, figura e explicação à direita.
 As calculadoras vêm de `titan_pcb.forms` (as mesmas da interface Tkinter).
 """
 
@@ -16,7 +17,7 @@ import webbrowser
 import toga
 from toga.fonts import BOLD as FONT_BOLD
 from toga.fonts import SANS_SERIF, Font
-from toga.style.pack import BOLD, COLUMN
+from toga.style.pack import BOLD, CENTER, COLUMN, ROW
 
 from titan_pcb import __version__, figures, forms, i18n, update
 from titan_pcb.i18n import tr
@@ -24,12 +25,37 @@ from titan_pcb.i18n import tr
 TABLES_PAGE = "Tabelas mecânicas"  # ids das páginas (em português); a tela mostra tr(id)
 OPTIONS_PAGE = "Opções (cobre, substrato, unidades)"
 GREY, RED = "#666666", "#b00020"
+INK, BLUE, NAV_BACK, NAV_ON, CARD = "#1f2328", "#1f5fa8", "#f3f5f8", "#dbe7f5", "#ffffff"
 FIG_HEIGHT = 280  # altura da figura (px); a largura acompanha a tela
 WRAP = 44  # ponytail: Label não quebra linha sozinho no GTK; 44 colunas cabem num celular
+WIDE = toga.platform.current_platform not in ("android", "iOS")  # tela de PC: três colunas
+WRAP_SIDE = 78  # colunas do texto debaixo da figura, no PC
+NAV_WIDTH, NAV_ROW, FORM_WIDTH = 248, 26, 370
 
 
-def _wrap(text: str) -> str:
-    return textwrap.fill(text, WRAP)
+def _dark_palette() -> None:
+    """Cores para o sistema em modo escuro (as figuras continuam claras, como papel)."""
+    global GREY, RED, INK, BLUE, NAV_BACK, NAV_ON, CARD
+    GREY, RED, INK, BLUE = "#a3abb5", "#ff8a80", "#e8eaed", "#8ab8ef"
+    NAV_BACK, NAV_ON, CARD = "#1b1e23", "#2a3a50", "#2a2e35"
+
+
+def _is_dark(app) -> bool:
+    if app.dark_mode:
+        return True
+    if toga.platform.current_platform != "linux":
+        return False
+    try:  # o Toga só olha a preferência do programa; um tema como Yaru-dark aparece na cor do texto
+        from gi.repository import Gtk
+
+        c = Gtk.Label().get_style_context().get_color(Gtk.StateFlags.NORMAL)
+        return c.red + c.green + c.blue > 1.5
+    except Exception:  # noqa: BLE001 - outra versão do GTK: fica no claro
+        return False
+
+
+def _wrap(text: str, width: int = WRAP) -> str:
+    return textwrap.fill(text, width)
 
 
 def draw_figure(canvas: toga.Canvas, fig, width: float, height: float) -> None:
@@ -108,7 +134,7 @@ def _defaults(fields) -> dict[str, str]:
     return {key: forms.show_default(default) for key, _, default, *_ in fields}
 
 
-def _form(fields, texts, on_change, metric=False) -> tuple[toga.Box, dict, dict]:
+def _form(fields, texts, on_change, metric=False, wide=False) -> tuple[toga.Box, dict, dict]:
     """Rótulo + entrada por campo; `texts` acompanha o que foi digitado (escolhas
     guardadas pelo valor interno, em português; a tela mostra a tradução).
 
@@ -128,18 +154,90 @@ def _form(fields, texts, on_change, metric=False) -> tuple[toga.Box, dict, dict]
         else:
             w = toga.TextInput(value=texts[key])
         w.on_change = changed
-        labels[key] = toga.Label(forms.unit_label(tr(label), metric), margin_top=6)
-        box.add(labels[key], w)
+        labels[key] = toga.Label(forms.unit_label(tr(label), metric), margin_top=0 if wide and not choices else 6)
+        if wide and not choices:  # no PC o número fica ao lado do rótulo; as listas, que são largas, embaixo
+            w.width = 92
+            labels[key].flex = 1
+            box.add(toga.Box(children=[labels[key], w], direction=ROW, align_items=CENTER, margin_top=4))
+        else:
+            box.add(labels[key], w)
         widgets[key] = w
     return box, widgets, labels
 
 
-def _glossary(box: toga.Box, entries) -> None:
+def _glossary(box: toga.Box, entries, width: int = WRAP) -> None:
     """“Como ler os resultados”: termo em negrito e a explicação."""
     if entries:
-        box.add(toga.Label(tr("Como ler os resultados"), font_weight=BOLD, margin_top=18))
+        box.add(toga.Label(tr("Como ler os resultados"), font_weight=BOLD, margin_top=18, **({"font_size": 12} if WIDE else {})))
     for term, text in entries:
-        box.add(toga.Label(term, font_weight=BOLD, margin_top=8), toga.Label(_wrap(text), color=GREY))
+        box.add(toga.Label(term, font_weight=BOLD, margin_top=8), toga.Label(_wrap(text, width), color=GREY))
+
+
+def _show_rows(box: toga.Box, rows) -> None:
+    """As linhas do resultado. No PC a primeira é a manchete e as outras, rótulo e valor lado a lado."""
+    head = True
+    for label, value in rows:
+        if not label and not value:
+            box.add(toga.Label("", font_size=4))
+        elif not label:
+            box.add(toga.Label(_wrap(value, 72) if WIDE else value, font_weight=BOLD, color=RED if "⚠" in value else INK if WIDE else None))
+        elif WIDE and head:
+            box.add(toga.Label(label, color=GREY), toga.Label(value, font_weight=BOLD, font_size=15, color=BLUE, margin_bottom=6))
+        elif WIDE and len(label) + len(value) < 72:
+            box.add(toga.Box(children=[toga.Label(label, color=GREY, flex=1), toga.Label(value, font_weight=BOLD, color=INK)],
+                             direction=ROW, margin_top=3))
+        else:
+            box.add(toga.Label(label, color=GREY, margin_top=6), toga.Label(value, font_weight=BOLD, **({"color": INK} if WIDE else {})))
+        head = head and not label
+
+
+class Sidebar:
+    """Lista de páginas do PC. ponytail: desenhada numa Canvas porque a Table do Toga não deixa marcar uma
+    linha por código nem agrupar; o teclado anda pelas páginas com Ctrl+Page Up/Down (menu)."""
+
+    def __init__(self, on_select):
+        self.on_select, self.page = on_select, None
+        self.items = [(None, OPTIONS_PAGE, tr("Opções"))]  # (cabeçalho, id, texto)
+        for group, pages in forms.NAV:
+            self.items.append((group, None, tr(group)))
+            self.items += [(None, p, tr(p).removeprefix("Padstack: ")) for p in pages]
+        height = 10 + sum(NAV_ROW + (10 if g else 0) for g, *_ in self.items)
+        self.canvas = toga.Canvas(width=NAV_WIDTH, height=height, on_press=self.pressed, on_resize=lambda *a, **k: self.draw())
+        self.widget = toga.ScrollContainer(content=toga.Box(children=[self.canvas], direction=COLUMN, background_color=NAV_BACK),
+                                           horizontal=False, width=NAV_WIDTH)
+
+    def rows(self):
+        y = 6
+        for group, page, text in self.items:
+            y += 10 if group else 0
+            yield y, group, page, text
+            y += NAV_ROW
+
+    def pressed(self, _widget, x, y, **_kw):
+        for top, group, page, _ in self.rows():
+            if top <= y < top + NAV_ROW and not group:
+                self.on_select(page)
+
+    def draw(self, page=None):
+        self.page = page or self.page
+        c = self.canvas
+        c.root_state.drawing_actions.clear()
+        c.redraw()
+
+        def box(x, y, w, h, color):
+            c.begin_path()
+            c.rect(x, y, w, h)
+            c.fill(color=color)
+
+        box(0, 0, NAV_WIDTH, c.layout.content_height or 2000, NAV_BACK)
+        for y, group, page_id, text in self.rows():
+            on = page_id is not None and page_id == self.page
+            if on:
+                box(6, y, NAV_WIDTH - 12, NAV_ROW - 2, NAV_ON)
+                box(6, y, 3, NAV_ROW - 2, BLUE)
+            c.fill_style = GREY if group else BLUE if on else INK
+            c.fill_text(text.upper() if group else text, 14 if group else 18, y + 17,
+                        font=Font(SANS_SERIF, 8 if group else 10, weight=FONT_BOLD if group or on else "normal"))
 
 
 PAGE_IDS = [t[0] for t in forms.TABS] + [TABLES_PAGE, OPTIONS_PAGE]
@@ -153,22 +251,32 @@ MENU_GROUPS = {toga.Group.FILE: "Arquivo", toga.Group.EDIT: "Editar", toga.Group
 class TitanPCB(toga.App):
     def startup(self):
         self.settings = self.paths.config / "settings.json"
+        if _is_dark(self):
+            _dark_palette()
         i18n.set_language(i18n.saved_language(self.settings))
         self.saving = True  # o autoteste troca o idioma sem gravar a escolha do usuário
         self.options_texts = _defaults(forms.OPTION_FIELDS)
         self.options_texts["lang"] = self._language_name()
         self.page_texts = {}  # índice da calculadora -> o que foi digitado (sobrevive à troca de idioma)
         self.pages = {}  # id da página -> (widget da página, função de atualização)
-        self.results = {}  # id da página -> caixa de resultado (para o autoteste)
+        self.results = {}  # id da página -> textos do resultado na tela (para o autoteste)
         self.metric = False
         self.unit_forms = []  # (campos, textos, entradas, rótulos, recalcular) das páginas abertas
         self.banner = None
         self._translate_menus()
-        self.picker = self._picker()
         self.current = toga.Box(flex=1)
-        self.main = toga.Box(children=[self.picker, self.current], direction=COLUMN)
-        self.main_window = toga.MainWindow(title=f"Titan PCB {__version__}", size=(460, 760))
-        self.main_window.content = self.main
+        self.picker = self._picker()
+        self.main = toga.Box(children=[self.picker, self.current], direction=COLUMN, flex=1)
+        self.sidebar = None
+        if WIDE:
+            self.main.remove(self.picker)  # continua valendo por dentro: é ele quem guarda a página aberta
+            self.sidebar = Sidebar(self.open_page)
+            self.root = toga.Box(children=[self.sidebar.widget, self.main], direction=ROW)
+            for text, step, key in (("Página seguinte", 1, toga.Key.PAGE_DOWN), ("Página anterior", -1, toga.Key.PAGE_UP)):
+                self.commands.add(toga.Command(lambda *_, step=step: self.turn_page(step), text=tr(text),
+                                               shortcut=toga.Key.MOD_1 + key, group=toga.Group.VIEW, id=text))
+        self.main_window = toga.MainWindow(title=f"Titan PCB {__version__}", size=(1200, 780) if WIDE else (460, 760))
+        self.main_window.content = self.root if WIDE else self.main
         self.show()
         self.main_window.show()
 
@@ -197,7 +305,7 @@ class TitanPCB(toga.App):
         """Os menus padrão do Toga vêm em inglês; põe no idioma atual."""
         for group, text in MENU_GROUPS.items():
             group._text = tr(text)  # ponytail: Group.text é só leitura na Toga 0.6
-        for cmd_id, text in MENU_COMMANDS.items():
+        for cmd_id, text in [*MENU_COMMANDS.items(), *((t, t) for t in ("Página seguinte", "Página anterior"))]:
             if cmd_id in self.commands:
                 self.commands[cmd_id].text = tr(text)
         if self.commands.on_change:  # depois do startup: refaz os menus nativos
@@ -209,6 +317,11 @@ class TitanPCB(toga.App):
 
     def open_page(self, page_id: str) -> None:
         self.picker.value = next(shown for shown, p in self.page_ids.items() if p == page_id)
+
+    def turn_page(self, step: int) -> bool:
+        order = [p for _, p, _ in self.sidebar.items if p]
+        self.open_page(order[(order.index(self.page_ids[self.picker.value]) + step) % len(order)])
+        return True
 
     def _rebuild(self) -> None:
         """Outro idioma: refaz as páginas (o que foi digitado fica em page_texts/options_texts)."""
@@ -224,7 +337,12 @@ class TitanPCB(toga.App):
         self.results.clear()
         self.unit_forms.clear()
         picker = self._picker()
-        self.main.replace(self.picker, picker)
+        if WIDE:
+            sidebar = Sidebar(self.open_page)
+            self.root.replace(self.sidebar.widget, sidebar.widget)
+            self.sidebar = sidebar
+        else:
+            self.main.replace(self.picker, picker)
         self.picker = picker
         if self.banner is not None:
             self.banner.text = tr("Nova versão {tag} disponível: baixar", tag=self.banner.tag)
@@ -244,6 +362,8 @@ class TitanPCB(toga.App):
         refresh()
         self.main.replace(self.current, page)
         self.current = page
+        if self.sidebar:
+            self.sidebar.draw(name)
 
     def options(self):
         return forms.make_options(self.options_texts)
@@ -283,10 +403,9 @@ class TitanPCB(toga.App):
             for name in PAGE_IDS:
                 self.open_page(name)
                 await asyncio.sleep(0.1)
-                box = self.results.get(name)
-                if box is None:
+                texts = self.results.get(name)
+                if texts is None:
                     continue
-                texts = [c.text for c in box.children]
                 if not texts or any(t.startswith("⚠") for t in texts):
                     problems.append(f"{name} ({step}): {texts[:2]}")
                 if step == "en":
@@ -328,9 +447,8 @@ class TitanPCB(toga.App):
             d = _defaults(fields)
             self.page_texts[index] = forms.convert_lengths(fields, d, True) if self.metric else d
         texts = self.page_texts[index]
-        result = toga.Box(direction=COLUMN, margin_top=14)
-        self.results[title] = result
-        canvas = toga.Canvas(height=FIG_HEIGHT, margin_top=12)
+        result = toga.Box(direction=COLUMN, margin=14) if WIDE else toga.Box(direction=COLUMN, margin_top=14)
+        canvas = toga.Canvas(height=FIG_HEIGHT + 20) if WIDE else toga.Canvas(height=FIG_HEIGHT, margin_top=12)
         state = {"fig": None, "size": (0, 0)}
 
         def resized(widget, width, height, **kw):
@@ -344,18 +462,18 @@ class TitanPCB(toga.App):
             try:
                 rows, state["fig"] = forms.calculate_with_figure(index, texts, self.options())
             except forms.ERRORS as e:
-                result.add(toga.Label(_wrap(f"⚠ {forms.error_text(e)}"), color=RED))
+                self.results[title] = [f"⚠ {forms.error_text(e)}"]
+                result.add(toga.Label(_wrap(self.results[title][0]), color=RED))
                 state["fig"] = None
                 draw_figure(canvas, None, *state["size"])
                 return
+            self.results[title] = [t for row in rows for t in row if t]
             try:
                 draw_figure(canvas, state["fig"], *state["size"])
             except Exception as e:  # a figura nunca derruba a página; o autoteste pega o "⚠"
-                result.add(toga.Label(_wrap(tr("⚠ figura: {error}", error=e)), color=RED))
-            for label, value in rows:
-                if label:
-                    result.add(toga.Label(label, color=GREY, margin_top=6))
-                result.add(toga.Label(value, font_weight=BOLD))
+                self.results[title].insert(0, tr("⚠ figura: {error}", error=e))
+                result.add(toga.Label(_wrap(self.results[title][0]), color=RED))
+            _show_rows(result, rows)
 
         pending = []
 
@@ -364,8 +482,19 @@ class TitanPCB(toga.App):
                 pending.pop().cancel()
             pending.append(self.loop.call_later(0.25, refresh))
 
-        form, widgets, labels = _form(fields, texts, typed, self.metric)
+        form, widgets, labels = _form(fields, texts, typed, self.metric, WIDE)
         self.unit_forms.append((fields, texts, widgets, labels, refresh))
+        if WIDE:
+            form.width = FORM_WIDTH
+            card = toga.Box(children=[result], direction=COLUMN, background_color=CARD, margin_top=12)
+            right = toga.Box(children=[canvas, card] if title in figures.FIGURES else [card], direction=COLUMN, flex=1,
+                             margin_left=24)
+            if note:
+                right.add(toga.Label(_wrap(tr(note), WRAP_SIDE), color=GREY, margin_top=12))
+            _glossary(right, i18n.glossary(title), WRAP_SIDE)
+            page = toga.Box(children=[toga.Label(tr(title), font_size=16, font_weight=BOLD, margin_bottom=10),
+                                      toga.Box(children=[form, right], direction=ROW)], direction=COLUMN, margin=20)
+            return toga.ScrollContainer(content=page, horizontal=False, flex=1), refresh
         children = [form, canvas, result] if title in figures.FIGURES else [form, result]
         body = toga.Box(children=children, direction=COLUMN, margin=12)
         if note:
@@ -398,11 +527,16 @@ class TitanPCB(toga.App):
 
         form, widgets, _ = _form(forms.OPTION_FIELDS, self.options_texts, on_change)
         self.unit_widget, self.material_widget, self.lang_widget = widgets["units"], widgets["material"], widgets["lang"]
-        body = toga.Box(children=[form, info], direction=COLUMN, margin=12)
+        if WIDE:
+            form.width = FORM_WIDTH + 60
+            form.insert(0, toga.Label(tr("Opções"), font_size=16, font_weight=BOLD))
+        body = toga.Box(children=[form, info], direction=COLUMN, margin=20 if WIDE else 12)
         return toga.ScrollContainer(content=body, horizontal=False, flex=1), refresh
 
     def _tables_page(self):
-        box = toga.Box(direction=COLUMN, flex=1, margin=8)
+        box = toga.Box(direction=COLUMN, flex=1, margin=20 if WIDE else 8)
+        if WIDE:
+            box.add(toga.Label(tr(TABLES_PAGE), font_size=16, font_weight=BOLD, margin_bottom=10))
         holder = {"table": None}
 
         def load(widget=None):
@@ -416,7 +550,7 @@ class TitanPCB(toga.App):
             holder["table"] = table
 
         names = {tr(name): name for name in forms.TABLES}
-        choice = toga.Selection(items=list(names), on_change=load)
+        choice = toga.Selection(items=list(names), on_change=load, **({"width": 260} if WIDE else {}))
         box.add(choice)
         load()
         return box, lambda: None

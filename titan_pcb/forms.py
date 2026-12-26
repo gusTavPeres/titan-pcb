@@ -736,6 +736,19 @@ TABS = [
 ]
 
 
+# a lista de páginas do PC, por assunto (a ordem de TABS é a do celular e a dos testes)
+NAV = [
+    ("Sinal", ["Impedância", "Par diferencial", "Crosstalk (NEXT / FEXT)", "Er efetivo", "Vias diferenciais / stub",
+               "Banda / compr. máx.", "Comprimento de onda"]),
+    ("Corrente e isolação", ["Propriedades do condutor", "Via", "Espaçamento", "Fusão", "Térmico", "Fios AWG"]),
+    ("Alimentação e componentes", ["PDN", "Indutor planar", "Resistor embutido", "Cristal / PPM", "Reatância",
+                                   "Lei de Ohm", "Associações / atenuadores"]),
+    ("Padstack", ["Padstack: pad passante", "Padstack: land BGA", "Padstack: condutor entre pads TH",
+                  "Padstack: condutor entre pads BGA", "Padstack: canto a canto"]),
+    ("Consulta", ["Conversões", "Tabelas mecânicas"]),
+]
+
+
 IPC_VERSIONS = {"IPC-2152 c/ modificadores": "2152_mod", "IPC-2152 s/ modificadores": "2152", "IPC-2221": "2221"}
 
 OPTION_FIELDS = [

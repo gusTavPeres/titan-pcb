@@ -227,11 +227,11 @@ def test_gui_all_tabs_compute(tmp_path, monkeypatch):
     try:
         app = gui.App(root)
         for tab in app.tabs:
-            assert not tab.out.cget("text").startswith("⚠"), tab.out.cget("text")
+            assert tab.shown and not tab.shown.startswith("⚠"), tab.shown
         # Er Effective padrão = 3.2802, e erro de entrada aparece sem exceção
-        assert "3.2802" in app.tabs[0].out.cget("text")
+        assert "3.2802" in app.tabs[0].shown
         app.tabs[0].vars["w"].set("abc")
-        assert app.tabs[0].out.cget("text").startswith("⚠")
+        assert app.tabs[0].shown.startswith("⚠")
         # trocar o substrato muda o Er de todas as abas
         app.opts["material"].set(forms.MATERIALS[1]["name"])
         assert app.options().substrate_er == forms.MATERIALS[1]["er"]
@@ -241,7 +241,7 @@ def test_gui_all_tabs_compute(tmp_path, monkeypatch):
         assert app.tabs[0].vars["w"].get() == "0.4318"
         assert "mm" in app.tabs[0].vars["w"].label.cget("text")
         app.opts["material"].set(forms.MATERIALS[0]["name"])
-        assert "3.2802" in app.tabs[0].out.cget("text")
+        assert "3.2802" in app.tabs[0].shown
         app.opts["units"].set("mil")
         assert app.tabs[0].vars["w"].get() == "17"
         # inglês: a janela é refeita, o digitado e as escolhas continuam, e a escolha fica gravada
@@ -251,8 +251,19 @@ def test_gui_all_tabs_compute(tmp_path, monkeypatch):
         app = next(w for w in root.winfo_children() if isinstance(w, gui.App))
         assert app.tabs[0].vars["w"].get() == "17" and app.tabs[3].vars["perdas"].get() == "não"
         assert app.tabs[3].vars["perdas"].var.get() == "no"
-        assert app.tabs[0].out.cget("text").startswith("Effective Er")
-        assert app.nav.get(2) == "Impedance"
+        assert app.tabs[0].shown.startswith("Effective Er")
+        assert app.nav.item("2", "text").strip() == "Impedance" and app.page == 2
+        # a lista: todas as páginas uma vez; setas pulam os cabeçalhos de grupo, e clicar num deles não troca nada
+        listed = [i for i in app.nav.get_children() if i.isdigit()]
+        assert sorted(map(int, listed)) == list(range(len(app.pages)))
+        app._step(-1)
+        assert app.page == 0
+        app._step(-1)
+        app._step(1)
+        assert app.page == 2
+        app.nav.selection_set(next(i for i in app.nav.get_children() if not i.isdigit()))
+        root.update()
+        assert app.page == 2 and app.nav.selection() == ("2",)
         assert i18n.saved_language(gui.SETTINGS) == "en"
     finally:
         i18n.set_language("pt")

@@ -3,6 +3,15 @@ dos textos que várias páginas usam e das páginas Impedância, Crosstalk e
 Propriedades do condutor (chave = texto em português)."""
 
 EN = {
+    "Sinal": "Signal",
+    "NEXT (perto)": "NEXT (near)",
+    "FEXT (longe)": "FEXT (far)",
+    "Corrente e isolação": "Current and insulation",
+    "Alimentação e componentes": "Power and components",
+    "Consulta": "Reference",
+    "Opções": "Options",
+    "Página seguinte": "Next page",
+    "Página anterior": "Previous page",
     # ------------------------------------------------------------ moldura
     "Resultado": "Result",
     "Opções (cobre, substrato, unidades)": "Options (copper, substrate, units)",

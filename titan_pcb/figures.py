@@ -177,8 +177,8 @@ def _crosstalk(v, o, rows):
     busy = [tn[i] for i in range(len(tn)) if abs(near[i]) > 0.02 * peak or abs(far[i]) > 0.02 * peak]
     t_end = min(tn[-1], (max(busy) if busy else tn[-1]) * 1.4 + 0.05)  # corta a cauda já acomodada
     keep = [i for i in range(len(tn)) if tn[i] <= t_end]
-    series = [("NEXT (perto)", [(tn[i], near[i]) for i in keep], SERIES[1]),
-              ("FEXT (longe)", [(tn[i], far[i]) for i in keep], SERIES[0])]
+    series = [(tr("NEXT (perto)"), [(tn[i], near[i]) for i in keep], SERIES[1]),
+              (tr("FEXT (longe)"), [(tn[i], far[i]) for i in keep], SERIES[0])]
     markers = [(tn[pn], near[pn], f"{near[pn]:+.3f} V", SERIES[1])]
     if abs(far[pf]) > 1e-4 * max(abs(v["v"]), 1e-9):  # stripline: FEXT ~ 0, sem marcador
         markers.append((tn[pf], far[pf], f"{far[pf]:+.3f} V", SERIES[0]))
