@@ -103,7 +103,7 @@ a 1.7, estes resultados são diferentes de propósito:
 | Broca para pino quadrado | diagonal + 2 mil: com o plating, o pino não entra | diagonal + 0,15 mm + plating |
 | Furo, plating, altura ou elevação fora da faixa | troca o número calado | avisa |
 
-As faixas de erro das impedâncias são de ~260 geometrias sorteadas, com trilha não mais
+As faixas de erro das impedâncias são de ~270 geometrias sorteadas, com trilha não mais
 estreita que o cobre e cobre até metade da altura até o plano; fora disso a tela avisa.
 Uma amostra está em `tests/test_field_solver.py`, e os valores lidos do Saturn continuam
 nos testes, com o fator exato que separa um do outro.
