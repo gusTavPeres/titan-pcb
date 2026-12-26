@@ -164,6 +164,10 @@ def test_bandwidth():
 
 def test_conductor_impedance_microstrip():
     from titan_pcb.conductor_impedance import microstrip_impedance
+    from titan_pcb.crosstalk import _hj_z_air
+    from titan_pcb.er_effective import calc_er_effective, z01
+    # O Saturn fixa em 2π um termo de Hammerstad & Jensen que varia com W/H e mostra 1 a 3 % a mais;
+    # desde a 1.7 usamos o publicado. k é essa diferença exata: com ela, os números dele voltam.
     # (W, H, f MHz) -> Saturn V8.48: Zo, Lo, Co, Tpd (Er 4.6, cobre 2.1 mil)
     ref = {
         (17, 10, 500): (50.7426, 7.7883, 3.0248, 153.4869),
@@ -174,7 +178,10 @@ def test_conductor_impedance_microstrip():
     }
     for (w, h, f), expected in ref.items():
         r = microstrip_impedance(w, h, 4.6, f, 2.1)
-        got = (r["zo_ohm"], r["lo_nh_in"], r["co_pf_in"], r["tpd_ps_in"])
+        u = calc_er_effective(w, h, 4.6, f, copper_mil=2.1).u_effective
+        k = z01(u) / _hj_z_air(u)
+        assert 1 < k < 1.04
+        got = (r["zo_ohm"] * k, r["lo_nh_in"] * k, r["co_pf_in"] / k, r["tpd_ps_in"])
         assert got == pytest.approx(expected, abs=6e-5), (w, h, f, got)
 
 

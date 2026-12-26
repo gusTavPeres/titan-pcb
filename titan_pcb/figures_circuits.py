@@ -455,8 +455,6 @@ def _conversion(v, o, rows):
     sign = lambda x: "+" if x >= 0 else "−"  # noqa: E731
     fig.text(8, 260, f"{re1:.4g} {sign(im1)} j{abs(im1):.4g}  →  {mag1:.4g} ∠ {ang1:.4g}°", SERIES[0], 11, "start", True)
     fig.text(8, 276, f"{mag2:.4g} ∠ {ang2:.4g}°  →  {re2:.4g} {sign(im2)} j{abs(im2):.4g}", SERIES[1], 11, "start", True)
-    if re1 < 0:
-        fig.note(tr("Re < 0: o ângulo segue o Saturn (atan sem ajuste de quadrante)"), ACCENT, 10)
 
     # cadeia de potência: entrada -> amplificador -> atenuador -> saída
     fig.line([(256, 30), (256, 244)], GRID, 1)

@@ -296,7 +296,7 @@ def _corner(v, o, rows):
     fig.text(x, 227, tr("{lo} a {hi}", lo=L((dmin - diag) / 2), hi=L((dmax - diag) / 2)), MUTED, 11)
     fig.text(8, 18, tr("pino {a} × {b}", a=L(a), b=L(b)), INK, 12, "start", True)
     _headline(fig, tr("broca {lo} a {hi}", lo=L(dmin), hi=L(dmax)))
-    fig.note(tr("vista de cima em escala · broca = diagonal + 2 a 11 mil"))
+    fig.note(tr("vista de cima em escala · broca = diagonal + 8 a 14 mil"))
     return fig
 
 

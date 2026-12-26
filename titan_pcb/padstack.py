@@ -12,8 +12,8 @@ Fórmulas medidas no Saturn PCB Toolkit V8.48:
 - 2 Conductors/Pad TH: pad máx = distância - 2*largura - 3*espaçamento
 - Conductor/Pad BGA: largura máx = distância - land - 2*espaçamento
 - 2 Conductors/Pad BGA: largura máx = (distância - land - 3*espaçamento)/2
-- Corner to Corner: diagonal = hypot(a, b); broca mín = round(diag + 2),
-  broca máx = round(diag + 11)
+- Corner to Corner: diagonal = hypot(a, b); broca mín = diag + 8 mil,
+  broca máx = diag + 14 mil (o Saturn: +2 e +11, sem lugar para o plating)
 """
 
 from __future__ import annotations

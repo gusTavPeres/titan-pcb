@@ -118,7 +118,9 @@ def _thermal(v, o, rows):
     fig = Figure(W, 270)
     ta, p = o.ambient_temp_c, v["p"]
     chain = [(tr("junção"), v["rth"], ACCENT), (tr("cápsula"), v["rcs"], SERIES[0]), (tr("dissipador"), v["rhs"], SERIES[2])]
-    temps = [ta + p * sum(r for _, r, _ in chain[i:]) for i in range(3)]
+    if not (v["rth"] or v["rcs"]):  # sem dissipador: uma etapa só, da junção ao ambiente
+        chain = [(tr("junção"), v["rhs"], ACCENT)]
+    temps = [ta + p * sum(r for _, r, _ in chain[i:]) for i in range(len(chain))]
     # o calor desce da junção até o ambiente pelas três resistências em série
     fig.text(14, 22, f"P = {p:g} W", INK, 12, "start", True)
     for i, ((node, r, color), tt) in enumerate(zip(chain, temps)):
@@ -128,9 +130,10 @@ def _thermal(v, o, rows):
         fig.text(66, y + 25, f"{tt:.4g} °C", AIR, 11, "middle", True)
         fig.arrow(66, y + 32, 66, y + 56, color, 1.5)
         fig.text(76, y + 48, f"{r:g} °C/W", INK, 10)
-    fig.rect(14, 210, 104, 30, GRID, MUTED)
-    fig.text(66, 222, tr("ambiente"), INK, 10, "middle")
-    fig.text(66, 235, f"{ta:g} °C", INK, 11, "middle", True)
+    y = 36 + len(chain) * 58
+    fig.rect(14, y, 104, 30, GRID, MUTED)
+    fig.text(66, y + 12, tr("ambiente"), INK, 10, "middle")
+    fig.text(66, y + 25, f"{ta:g} °C", INK, 11, "middle", True)
     # termômetro: barras do ambiente até cada temperatura, com 125 °C de referência
     lo, hi = min(0.0, ta, *temps), max(125.0, ta, *temps)
     ticks = nice_ticks(lo, hi)

@@ -110,7 +110,9 @@ def via_properties(
     d = _in_range(hole_mil, *HOLE_RANGE)
     t = _in_range(plating_mil, *PLATING_RANGE)
     h = _in_range(height_mil, 0.0, HEIGHT_MAX)
-    rise = min(temp_rise_c, TEMP_RISE_MAX)
+    rise = temp_rise_c
+    if rise > TEMP_RISE_MAX:
+        raise ValueError("elevação de temperatura deve estar entre 0 e 200 °C")
     if h <= 0 or rise <= 0 or via_count < 1:
         raise ValueError("altura, elevação de temperatura e nº de vias devem ser positivos")
 

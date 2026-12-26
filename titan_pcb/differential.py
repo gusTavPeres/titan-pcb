@@ -3,11 +3,13 @@
 Entradas em mils, Er, ns, volts. Até a 1.6 o par usava as fórmulas da IPC-2141,
 como o Saturn; contra um solucionador de campo 2D elas erram de -39 a +34 % (o
 caso comum: placa de 1,6 mm com 2 camadas, Zdiff 34 % alto). Desde a 1.7:
-- Edge Ext: Kirschning & Jansen, -4 a -1 %; Int Sym: Cohn, até 1,5 %
+- Edge Ext: Kirschning & Jansen, -7 a 0 %; Int Sym: Cohn, -1 a +4 %
 - Int Asym: interpola os modos entre o par simétrico do plano mais próximo e o
-  par sem o segundo plano, -5 a -1 %
-- Embed: os modos no ar com o Er efetivo coberto (Bahl & Stuchly), -8 a 0 %
-- Broadside: ainda a fórmula do Saturn, -17 a +9 %
+  par sem o segundo plano, -5 a +3 %
+- Embed: os modos no ar com o Er efetivo coberto (Bahl & Stuchly), -8 a +1 %
+- Broadside: no modo ímpar o meio entre as trilhas é um plano de terra, então cada
+  uma é uma linha comum a S/2 dele: 4 % (a fórmula do Saturn vai de -44 a +182 %)
+Cobre mais grosso que metade da altura até o plano piora tudo (até -14 %): há aviso.
 
 - Zdiff = 2·Zodd; Zeven sai dos modos
 - Kb  = (Ze - Zodd) / (Ze + Zodd + 2·Ze·Zodd/Zo)   (terminado)
@@ -19,7 +21,7 @@ caso comum: placa de 1,6 mm com 2 camadas, Zdiff 34 % alto). Desde a 1.7:
 from __future__ import annotations
 
 import json
-from math import exp, log, log10, sqrt
+from math import log10, sqrt
 from pathlib import Path
 
 from . import conductor_impedance as ci
@@ -56,8 +58,8 @@ def differential_pair(
     next_unterm_v.
 
     Cobre: edge_ext usa base + plating; os demais (internos) só o base.
-    Nos broadside o Saturn não calcula Zo (mostra Zeven/Kb com o Zo do tipo
-    resolvido antes); aqui zo/zeven/kb/next saem None nesses dois tipos.
+    Nos broadside só o modo ímpar é calculado: zo/zeven/kb/next saem None.
+    uncovered: no edge_embed, o condutor sai para fora do dielétrico.
     """
     if kind not in KINDS:
         raise ValueError(f"tipo de par inválido: {kind!r}")
@@ -89,6 +91,8 @@ def differential_pair(
         zd, ze = (1 / (sqrt(er) / one[m] + (1 / r[m] - sqrt(er) / one[m]) * k) for m in ("z_odd", "z_even"))
         zo = ci.asymmetric_stripline_impedance(w, h, h2_mil, er, t)["zo_ohm"]
     elif kind == "edge_embed":
+        if h2_mil <= h:
+            raise ValueError("H2 (dielétrico total) deve ser maior que H1 (altura do condutor)")
         r, air = coupled_microstrip(w, s, h, t, er), coupled_microstrip(w, s, h, t, 1.0)
         cover = h2_mil - h
         # o campo do modo ímpar fica mais junto da trilha: a cobertura o satura antes
@@ -100,12 +104,11 @@ def differential_pair(
     elif kind in ("broadside_shld", "broadside_nshld"):
         if 2 * t + s >= h:
             raise ValueError("2·cobre + S deve ser menor que H")
-        zdiff = 82.2 / sqrt(er) * log(5.98 * s / (0.8 * w + t))
+        outer = (h - 2 * t - s) / 2  # de cada condutor ao plano (ou ao ar) do lado dele
         if kind == "broadside_shld":
-            zdiff *= 1 - exp(-0.6 * (h - 2 * t - s) / 2)
-        if zdiff <= 0:
-            raise ValueError("fora da faixa da fórmula: a trilha é larga demais para essa separação")
-        zd = zdiff / 2
+            zd = ci.asymmetric_stripline_impedance(w, outer, s / 2, er, t)["zo_ohm"]
+        else:
+            zd = ci.embedded_microstrip_impedance(w, s / 2 + t + outer, s / 2, er, t)["zo_ohm"]
         hr = h
     else:
         raise ValueError(f"tipo inválido: {kind!r}")
@@ -119,10 +122,14 @@ def differential_pair(
         "er_effective": e,
         "lsat_mil": 11.8 / ((sqrt(e) + sqrt(ee)) / 2) * risetime_ns / 2 * 1000,
     }
-    top = 3 if kind.startswith("broadside") else 10  # K&J e Cohn: 0,1 a 10
-    out["warning"] = not (0.1 <= out["w_h"] <= top and 0.1 <= out["s_h"] <= top)
+    # a altura que manda no campo é a do plano mais próximo, não a placa inteira
+    ref = {"edge_ext": h, "edge_embed": h, "edge_int_sym": (h - t) / 2, "edge_int_asym": min(h, h2_mil or h)}.get(kind, s / 2)
+    near = 0.1 <= w / ref <= 10 and (kind.startswith("broadside") or s / ref <= 10)
+    out["warning"] = not near or s / ref < 0.1 or t > 0.5 * ref or w < t
+    out["uncovered"] = kind == "edge_embed" and h + t > h2_mil
     out.update(dict.fromkeys(("zeven_ohm", "kb", "kb_db", "next_v", "kb_unterm", "kb_unterm_db", "next_unterm_v")))
     if zo is not None:
+        zo = out["zo_ohm"] = min(max(zo, zd), ze)  # as trilhas afastadas: as três contas erram diferente
         frac = min(1.0, coupled_mil / out["lsat_mil"])
         # com S enorme os ajustes podem empatar os modos: acoplamento nulo, não negativo
         kb = max((ze - zd) / (ze + zd + 2 * ze * zd / zo), 1e-9)

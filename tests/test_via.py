@@ -95,9 +95,14 @@ def test_height_modifier_steps():
 def test_temp_rise_bins():
     # furo 40, plating 3, altura 250: (k, c) mudam em 20 / 60 / 100 °C de elevação
     obs = {1: "3.0215", 20: "11.2897", 21: "12.1872", 40: "16.1821", 59: "19.2001", 60: "20.2461",
-           99: "25.2368", 100: "25.9326", 200: "35.1802", 300: "35.1802"}
+           99: "25.2368", 100: "25.9326", 200: "35.1802"}
     for rise, e in obs.items():
         assert via_properties(40, 60, 80, 250, 3, temp_rise_c=rise)["current_a"] == shown(e), rise
+
+
+def test_temp_rise_above_limit_is_an_error():
+    with pytest.raises(ValueError, match="200"):  # antes a tela dizia +300 °C e a conta usava 200
+        via_properties(temp_rise_c=300)
 
 
 def test_resistance_temperature_table():

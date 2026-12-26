@@ -73,20 +73,33 @@ def show_default(d) -> str:
 
 
 _AMBIGUOUS = re.compile(r"([+-]?[1-9]\d{0,2})[.,](\d\d0)")
+_THOUSANDS = re.compile(r"([+-]?[1-9]\d{0,2})[.,](\d{3})")
 
 
-def number(s: str) -> float:
+class AmbiguousNumber(ValueError):
+    pass
+
+
+def number(s: str, label: str = "") -> float:
     """Número digitado, com vírgula ou ponto decimal. "1,000" e "1.500" são recusados:
-    podem ser mil e mil e quinhentos, e 1000 V lidos como 1 V dão espaçamento de menos."""
+    podem ser mil e mil e quinhentos, e 1000 V lidos como 1 V dão espaçamento de menos.
+    Na tensão do espaçamento, qualquer um com três casas ("1,414" é o pico de 1000 V AC): o
+    erro ali é de segurança, e ninguém digita milivolts nela."""
     s = s.strip()
-    if m := _AMBIGUOUS.fullmatch(s):
-        raise ValueError(tr("“{x}” é ambíguo: escreva {a} ou {b}", x=s, a=m[1] + m[2],
-                            b=f"{float(s.replace(',', '.')):g}"))
+    if m := (_THOUSANDS if "pico" in label else _AMBIGUOUS).fullmatch(s):
+        x = float(s.replace(",", "."))
+        raise AmbiguousNumber(tr("“{x}” é ambíguo: escreva {a} ou {b}", x=s, a=m[1] + m[2],
+                                 b=f"{x:g}" if f"{x:g}" != s.replace(",", ".") else f"{x:g}0"))
     return float(s.replace(",", "."))
 
 
 def _num_list(s: str) -> list[float]:
-    vals = [number(t) for t in s.split(";") if t.strip()]
+    try:
+        vals = [number(t) for t in s.split(";") if t.strip()]
+    except AmbiguousNumber:
+        raise
+    except ValueError:
+        raise ValueError(tr("valor inválido em “{label}”", label=tr("Valores (separe com ;)"))) from None
     if not vals:
         raise ValueError(tr("informe ao menos um valor"))
     return vals
@@ -134,6 +147,8 @@ def _impedance(v, o):
         rows.append((tr("Er efetivo"), f"{r['er_effective']:.4f}"))
     if r.get("warning"):
         rows.append(("", tr("⚠ H2 + cobre ≥ H1: condutor fora do dielétrico")))
+    if w < (o.total_copper_mil if t == "Microstrip" else base):
+        rows.append(("", tr("⚠ trilha mais estreita que a espessura do cobre: pode errar mais de 10 %")))
     return rows
 
 
@@ -151,6 +166,7 @@ def _diff_pair(v, o):
     )
     target = _PROTOCOLS[v["proto"]] or v["alvo"]  # "Custom" não tem valor: usa o alvo digitado
     win = differential.target_window(r["zdiff_ohm"], target, float(v["tol"]))
+    win["ok"] = win["ok"] and not r["uncovered"]
     rows = [
         ("Zdiff", tr("{z} Ω  ✔ dentro de {target} Ω ± {tol}%" if win["ok"] else "{z} Ω  ✘ fora de {target} Ω ± {tol}%",
                      z=f"{r['zdiff_ohm']:.3f}", target=f"{target:g}", tol=v["tol"])),
@@ -160,7 +176,9 @@ def _diff_pair(v, o):
         ("W/H, S/H", f"{r['w_h']:.3f}, {r['s_h']:.3f}" + (tr("  ⚠ fora da faixa das fórmulas") if r["warning"] else "")),
     ]
     if r["kb"] is None:
-        return rows + [("", tr("Broadside: fórmula do Saturn, que erra de −17 a +9 %. Sem Zo nem NEXT."))]
+        return rows + [("", tr("Broadside: só o modo diferencial (sem Zo nem NEXT)."))]
+    if r["uncovered"]:
+        rows.append(("", tr("⚠ H1 + cobre ≥ H2: condutor fora do dielétrico")))
     return rows + [
         ("", ""),
         (tr("Kb (terminado)"), f"{r['kb']:.4f}  ({r['kb_db']:.3f} dB)"),
@@ -178,10 +196,10 @@ def _ohms_or_matched(text: str, label: str) -> float | None:
         return None
     if t in ("aberto", "open", "inf"):
         return 1e12
-    if _AMBIGUOUS.fullmatch(t):
-        return number(t)  # explica a ambiguidade
     try:
         return number(t)
+    except AmbiguousNumber:
+        raise
     except ValueError:
         raise ValueError(tr("valor inválido em “{label}” (use Z0, aberto ou ohms)", label=tr(label))) from None
 
@@ -317,10 +335,11 @@ def _thermal(v, o):
     # o calor passa pelas três em série: cada ponto soma as que faltam até o ambiente
     tj, tc, ths = (thermal.junction_temperature(r, v["p"], o.ambient_temp_c)
                    for r in (v["rth"] + v["rcs"] + v["rhs"], v["rcs"] + v["rhs"], v["rhs"]))
+    # sem dissipador (só o Rth junção → ambiente) não há cápsula nem dissipador para mostrar
+    stages = [(tr("Temperatura da cápsula"), f"{tc:.3f} °C"), (tr("Temperatura no dissipador"), f"{ths:.3f} °C")]
     return [
         (tr("Temperatura de junção"), f"{tj:.3f} °C"),
-        (tr("Temperatura da cápsula"), f"{tc:.3f} °C"),
-        (tr("Temperatura no dissipador"), f"{ths:.3f} °C"),
+        *(stages if v["rth"] or v["rcs"] else []),
         (tr("Ambiente (opções)"), f"{o.ambient_temp_c:.1f} °C"),
     ]
 
@@ -347,6 +366,8 @@ def _embedded(v, o):
 
 def _ohm(v, o):
     r = ohms_law.ohm_law(solve_for=OHM_SOLVE[v["solve"]], volts=v["v"], amps=v["i"], ohms=v["r"])
+    if v["vs"] <= v["vl"]:
+        raise ValueError("LED: a alimentação deve ser maior que a tensão direta")
     led = ohms_law.led_resistor(v["vs"], v["vl"], v["il"] / 1000.0)
     led_i = ohms_law.led_current(v["vs"], v["vl"], v["rl"])
     return [
@@ -771,10 +792,10 @@ def parse_values(fields, texts: dict[str, str]) -> dict:
     for key, label, default, *choices in fields:
         s = texts[key].strip()
         kind = str if choices or isinstance(default, str) else type(default)
-        if kind is not str and _AMBIGUOUS.fullmatch(s):
-            number(s)  # explica a ambiguidade
         try:
-            out[key] = s if kind is str else kind(s.replace(",", "."))
+            out[key] = s if kind is str else number(s, label) if kind is float else kind(s)
+        except AmbiguousNumber:
+            raise
         except ValueError:
             raise ValueError(tr("valor inválido em “{label}”", label=tr(label))) from None
         if kind is float and not math.isfinite(out[key]):
@@ -844,16 +865,23 @@ def convert_lengths(fields, texts: dict[str, str], to_metric: bool) -> dict[str,
     for key, label, *_ in fields:
         if is_length(label):
             try:
-                out[key] = f"{float(texts[key].replace(',', '.')) * k:.6g}"
+                out[key] = f"{number(texts[key]) * k:.6g}"
             except ValueError:
                 pass  # texto inválido fica como está (o erro aparece no cálculo)
     return out
 
 
+# onde um número negativo faz sentido: (página, campo); None = a página toda
+_SIGNED = {("Conversões", None), ("Lei de Ohm", "v"), ("Lei de Ohm", "i")}
+
+
 def _values_in_mil(index: int, texts: dict[str, str], opts: StackupOptions) -> dict:
     global _METRIC
-    fields = TABS[index][1]
+    title, fields = TABS[index][:2]
     v = parse_values(fields, texts)
+    for key, label, *_ in fields:
+        if isinstance(v[key], (int, float)) and v[key] < 0 and not {(title, None), (title, key)} & _SIGNED:
+            raise ValueError(tr("“{label}” não pode ser negativo", label=tr(label)))
     _METRIC = opts.units == "metric"
     if _METRIC:
         for key, label, *_ in fields:

@@ -97,7 +97,7 @@ EN = {
     "{lo} a {hi}": "{lo} to {hi}",
     "pino {a} × {b}": "pin {a} × {b}",
     "broca {lo} a {hi}": "drill {lo} to {hi}",
-    "vista de cima em escala · broca = diagonal + 2 a 11 mil": "top view to scale · drill = diagonal + 2 to 11 mil",
+    "vista de cima em escala · broca = diagonal + 8 a 14 mil": "top view to scale · drill = diagonal + 8 to 14 mil",
     # ---------------------------------------------------------- indutor planar
     "Espiras": "Turns",
     "Diâmetro externo (mil)": "Outer diameter (mil)",
@@ -182,11 +182,13 @@ GLOSSARY = {
                                    "precisa passar pelo furo.",
          "Corner to corner distance", "Diagonal of the rectangular pin, √(a² + b²): the largest dimension of the "
                                       "pin and what has to pass through the hole."),
-        ("Broca mínima / máxima", "Faixa sugerida para a broca, pela regra do Saturn: diagonal + 2 mil a diagonal "
-                                  "+ 11 mil, arredondada. Abaixo da mínima o pino pode não entrar depois do plating; "
+        ("Broca mínima / máxima", "Faixa sugerida para a broca: diagonal + 8 mil a diagonal + 14 mil. São 0,15 mm "
+                                  "(6 mil) de folga no furo acabado e 2 mil de plating. O Saturn sugere diagonal + 2 "
+                                  "mil, e com o plating o pino não entra; "
                                   "acima da máxima a folga fica grande demais para a solda preencher.",
-         "Min / max drill", "Suggested drill range, by Saturn's rule: diagonal + 2 mil to diagonal + 11 mil, "
-                            "rounded. Below the minimum the pin may not fit after plating; above the maximum the gap "
+         "Min / max drill", "Suggested drill range: diagonal + 8 mil to diagonal + 14 mil. That is 0.15 mm "
+                            "(6 mil) of clearance in the finished hole plus 2 mil of plating. Saturn suggests "
+                            "diagonal + 2 mil, and once plated the pin does not fit; above the maximum the gap "
                             "is too wide for solder to fill."),
     ],
     "Indutor planar": [
@@ -200,11 +202,11 @@ GLOSSARY = {
          "Fill factor", "(OD − ID)/(OD + ID), from 0 to 1: how far the spiral reaches into the center. High values "
                         "put small turns near the center, which add little inductance and plenty of resistance."),
         ("Indutância", "Wheeler modificada de Mohan et al. (1999): L = K1·µ0·n²·d_méd/(1 + K2·ρ), com K1 e K2 do "
-                       "formato, d_méd a média dos diâmetros e ρ o fator de preenchimento. Erra até 7 % "
+                       "formato, d_méd a média dos diâmetros e ρ o fator de preenchimento. Erra até 11 % "
                        "numa espiral de uma camada com 2 ou mais voltas (de 8 a 20 % para menos com uma só), sem "
                        "plano de cobre logo abaixo.",
          "Inductance", "Mohan et al. (1999) modified Wheeler: L = K1·µ0·n²·d_avg/(1 + K2·ρ), with K1 and K2 set by "
-                       "the shape, d_avg the mean diameter and ρ the fill factor. Within 7 % for a "
+                       "the shape, d_avg the mean diameter and ρ the fill factor. Within 11 % for a "
                        "single-layer spiral with 2 or more turns (8 to 20 % low with just one), with no copper plane "
                        "right below it."),
     ],

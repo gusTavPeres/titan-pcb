@@ -33,10 +33,11 @@ EN = {
     "{lo} a {hi} Ω": "{lo} to {hi} Ω",
     "  ⚠ fora da faixa das fórmulas": "  ⚠ outside the formulas' range",
     "o cobre não cabe entre os planos": "the copper does not fit between the planes",
-    "fora da faixa da fórmula: a trilha é larga demais para essa separação":
-        "outside the formula's range: the trace is too wide for that separation",
-    "Broadside: fórmula do Saturn, que erra de −17 a +9 %. Sem Zo nem NEXT.":
-        "Broadside: Saturn's formula, off by −17 to +9 %. No Zo or NEXT.",
+    "H2 (dielétrico total) deve ser maior que H1 (altura do condutor)":
+        "H2 (total dielectric) must be greater than H1 (conductor height)",
+    "⚠ H1 + cobre ≥ H2: condutor fora do dielétrico": "⚠ H1 + copper ≥ H2: conductor outside the dielectric",
+    "Broadside: só o modo diferencial (sem Zo nem NEXT).":
+        "Broadside: differential mode only (no Zo or NEXT).",
     "Kb (terminado)": "Kb (terminated)",
     "NEXT (terminado)": "NEXT (terminated)",
     "Kb' (não terminado)": "Kb' (unterminated)",
@@ -130,11 +131,11 @@ GLOSSARY = {
     "Par diferencial": [
         ("Zdiff", "Impedância diferencial: a que o sinal diferencial vê entre as duas trilhas, 2·Zodd. É o valor a "
                   "casar com o protocolo (por exemplo 100 Ω em LVDS e HDMI, 90 Ω em USB). Kirschning & Jansen "
-                  "(microstrip) e Cohn (stripline): de 1 a 8 % contra um solucionador de campo. As da IPC-2141, que o "
+                  "(microstrip) e Cohn (stripline): até 8 % contra um solucionador de campo. As da IPC-2141, que o "
                   "Saturn usa, dão até 34 % a mais numa placa de 1,6 mm com duas camadas.",
          "Zdiff", "Differential impedance: what the differential signal sees between the two traces, 2·Zodd. This "
                   "is the value to match to the protocol (for example 100 Ω for LVDS and HDMI, 90 Ω for USB). Kirschning & "
-                  "Jansen (microstrip) and Cohn (stripline): within 1 to 8 % of a field solver. The IPC-2141 formulas "
+                  "Jansen (microstrip) and Cohn (stripline): within 8 % of a field solver. The IPC-2141 formulas "
                   "Saturn uses read up to 34 % high on a 1.6 mm two-layer board."),
         ("Faixa alvo", "Alvo do protocolo (ou o digitado em Custom) ± a tolerância escolhida. Zdiff dentro da faixa "
                        "aparece com ✔; fora, com ✘.",
@@ -145,14 +146,16 @@ GLOSSARY = {
          "Zodd", "Impedance of each trace when the two carry opposite signals (odd mode). Coupling pulls Zodd below "
                  "Zo; the closer the traces, the lower Zodd."),
         ("Zo / Zeven", "Zo é a impedância de uma trilha sozinha; Zeven é a do modo par (mesmo sinal nas "
-                       "duas), que pesa no ruído de modo comum. Nos tipos broadside o Saturn não calcula Zo, Zeven "
-                       "nem o NEXT.",
+                       "duas), que pesa no ruído de modo comum. Nos tipos broadside só o modo "
+                       "diferencial é calculado.",
          "Zo / Zeven", "Zo is the impedance of a single trace on its own; Zeven is that of the even mode "
-                       "(same signal on both), which matters for common-mode noise. For the broadside types Saturn "
-                       "does not calculate Zo, Zeven or NEXT."),
-        ("W/H, S/H", "Proporções da geometria. As fórmulas valem com as duas entre 0,1 e 10 (3 nas broadside); fora disso aparece o "
+                       "(same signal on both), which matters for common-mode noise. For the broadside types only "
+                       "the differential mode is calculated."),
+        ("W/H, S/H", "Proporções da geometria. As fórmulas valem com W e S entre 0,1 e 10 vezes a distância "
+                     "ao plano mais próximo e cobre até metade dela; fora disso aparece o "
                      "aviso e o resultado é só uma estimativa.",
-         "W/H, S/H", "Geometry ratios. The formulas hold with both between 0.1 and 10 (3 for broadside); outside that range "
+         "W/H, S/H", "Geometry ratios. The formulas hold with W and S between 0.1 and 10 times the distance "
+                     "to the nearest plane and copper up to half of it; outside that range "
                      "a warning is shown and the result is only an estimate."),
         ("Kb e NEXT (terminado)", "Coeficiente de acoplamento reverso com a linha terminada, "
                                   "Kb = (Zeven − Zodd)/(Zeven + Zodd + 2·Zeven·Zodd/Zo), e o ruído na ponta próxima "

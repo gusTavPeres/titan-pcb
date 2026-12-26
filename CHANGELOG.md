@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.7.0 (não publicada)
+## 1.7.0 (2026-12-26)
 
 Revisão independente de todas as contas. **Se você usou a 1.6 ou anterior para alta
 tensão, para impedância de camada interna ou de par diferencial, ou para condutores em
@@ -13,8 +13,9 @@ paralelo, refaça a conta.**
   são recusados com a explicação ("escreva 1000 ou 1").
 - **Condutores em paralelo:** toda corrente é a de cada condutor, e a temperatura sai da
   soma. Antes 4 trilhas de 5 A mostravam 28 °C.
-- **Stripline, stripline assimétrica, dual, microstrip embutida e pares diferenciais** com
-  fórmulas novas, medidas contra um solucionador de campo. As opções "IPC-2141" e
+- **Todas as impedâncias, menos a coplanar,** com fórmulas novas ou corrigidas, medidas contra
+  um solucionador de campo (tabela no README): stripline, assimétrica, dual, microstrip,
+  embutida e os seis pares diferenciais. As opções "IPC-2141" e
   "Wadell" da assimétrica saíram.
 - **Resistência** de trilha e via sem a segunda correção de temperatura do Saturn.
 - **Térmico** soma junção-cápsula, interface e dissipador. Antes mostrava a junção mais
@@ -27,7 +28,8 @@ paralelo, refaça a conta.**
 - Vias: T10-90 com o Z da trilha; perda por descasamento exata; valor fora da faixa vira erro.
 - Broca para pino quadrado com espaço para o plating; retangular → polar no quadrante certo;
   parafusos 2-56, 2-64, 5-40 e M20 com erro de digitação; materiais sem Tg não quebram mais
-  as páginas; entradas negativas ou impossíveis avisam.
+  as páginas; número negativo onde não faz sentido é recusado; em inglês, a figura do condutor
+  mostrava outra largura.
 
 ## 1.6.0 (2026-12-19)
 

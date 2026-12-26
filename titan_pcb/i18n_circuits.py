@@ -2,6 +2,7 @@
 Associações / atenuadores e Conversões (chave = texto em português)."""
 
 EN = {
+    "LED: a alimentação deve ser maior que a tensão direta": "LED: the supply must be higher than the forward voltage",
     # ------------------------------------------------------------ cristal / PPM
     "Cristal / PPM": "Crystal / PPM",
     "Carga do cristal (pF)": "Crystal load capacitance (pF)",
@@ -110,8 +111,6 @@ EN = {
     "Polar → retangular": "Polar → rectangular",
     "Ângulo": "Angle",
     "Plano complexo": "Complex plane",
-    "Re < 0: o ângulo segue o Saturn (atan sem ajuste de quadrante)":
-        "Re < 0: the angle follows Saturn (atan without quadrant correction)",
     "Cadeia de potência": "Power chain",
     "ganho {g} dB": "gain {g} dB",
     "atenuador {a} dB": "attenuator {a} dB",

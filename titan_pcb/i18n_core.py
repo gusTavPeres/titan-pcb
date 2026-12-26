@@ -51,6 +51,9 @@ EN = {
     "Er": "Er",
     "Tg (°C, vazio = não tem)": "Tg (°C, empty = none)",
     "“{x}” é ambíguo: escreva {a} ou {b}": "“{x}” is ambiguous: type {a} or {b}",
+    "“{label}” não pode ser negativo": "“{label}” cannot be negative",
+    "⚠ trilha mais estreita que a espessura do cobre: pode errar mais de 10 %":
+        "⚠ trace narrower than the copper thickness: may be off by more than 10 %",
     "as dimensões devem ser maiores que 0": "dimensions must be greater than 0",
     "Ambiente (°C)": "Ambient (°C)",
     "Elevação de temperatura (°C)": "Temperature rise (°C)",
@@ -256,13 +259,13 @@ GLOSSARY = {
         ("De onde vêm as contas", "Microstrip: Hammerstad & Jensen. Stripline: Wheeler (1978); a assimétrica e a dual "
                                   "interpolam entre a simétrica do plano mais próximo e a do outro plano muito longe. "
                                   "Embutida: Er efetivo com cobertura, de Bahl & Stuchly. Medidas contra um "
-                                  "solucionador de campo, erram até 3 %. Não são as fórmulas da IPC-2141 que o Saturn "
-                                  "usa nas internas: elas erram até 39 % e podem dar impedância negativa.",
+                                  "solucionador de campo, erram até 5 %. Não são as fórmulas da IPC-2141 que o Saturn "
+                                  "usa nas internas: elas erram até 77 % e podem dar impedância negativa.",
          "Where the numbers come from", "Microstrip: Hammerstad & Jensen. Stripline: Wheeler (1978); asymmetric and dual "
                                         "interpolate between the symmetric line of the nearest plane and the line with "
                                         "the other plane far away. Embedded: Bahl & Stuchly's covered effective Er. "
-                                        "Measured against a field solver they are within 3 %. These are not the "
-                                        "IPC-2141 formulas Saturn uses for inner layers, which can be 39 % off and even "
+                                        "Measured against a field solver they are within 5 %. These are not the "
+                                        "IPC-2141 formulas Saturn uses for inner layers, which can be 77 % off and even "
                                         "give a negative impedance."),
         ("Er efetivo", "A constante dielétrica que a onda “enxerga”: em microstrip parte do campo passa pelo ar, então "
                        "fica entre 1 e o Er do substrato; em stripline é o próprio Er.",

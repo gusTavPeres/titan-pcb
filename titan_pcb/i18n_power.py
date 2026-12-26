@@ -173,9 +173,9 @@ GLOSSARY = {
                                  "through all three, one after the other. Compare it with the datasheet's max Tj, "
                                  "usually 125–150 °C, and leave margin."),
         ("Cápsula e dissipador", "A mesma conta parando em cada ponto: é o que se mede com termopar para conferir a "
-                                 "montagem.",
+                                 "montagem. Sem dissipador, só aparece a junção.",
          "Case and heat sink", "The same calculation stopping at each point: it is what you measure with a "
-                               "thermocouple to check the assembly."),
+                               "thermocouple to check the assembly. With no heat sink only the junction is shown."),
         ("Ambiente", "Temperatura ambiente das opções. Dentro de uma caixa fechada, use a do ar lá dentro.",
          "Ambient", "Ambient temperature from the options. Inside a closed box, use the air temperature in there."),
     ],

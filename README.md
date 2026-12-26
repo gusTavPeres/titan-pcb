@@ -88,24 +88,29 @@ a 1.7, estes resultados são diferentes de propósito:
 
 | O quê | Saturn (e Titan até a 1.6) | Titan 1.7 |
 |---|---|---|
-| Stripline (IPC-2141) | até −148 %: com trilha larga, impedância negativa | Wheeler, 0,4 % |
-| Stripline assimétrica e dual | −31 % a +38 % (opções "IPC-2141" e "Wadell") | −0,8 % a +1,3 % |
-| Microstrip embutida | até −39 % | −2,7 % a +0,8 % |
-| Par diferencial pela borda | −39 % a +34 % (placa de 1,6 mm e 2 camadas: 136 Ω onde são 101) | até 5 % (embutido: 8 %) |
+| Microstrip | 1 a 3 % a mais | −1 a 0 % |
+| Stripline (IPC-2141) | até −148 %: com trilha larga, impedância negativa | 0,5 % |
+| Stripline assimétrica e dual | −31 % a +38 % (opções "IPC-2141" e "Wadell"), ou negativa | −1 a +3 % |
+| Microstrip embutida | até −77 % | −5 a 0 % |
+| Par pela borda, microstrip | até +34 % (placa de 1,6 mm e 2 camadas: 136 Ω onde são 101) | −7 a 0 % |
+| Par pela borda, camada interna | −20 % a +30 %, ou negativa | −5 a +4 % |
+| Par pela borda, embutido | até −39 % | −8 a +1 % |
+| Par broadside | −44 % a +182 % | −4 a +1 % |
 | Resistência da trilha e da via | temperatura corrigida duas vezes: +16 % a 42 °C, +24 % a 85 °C | uma vez |
 | Condutores em paralelo com carga | temperatura com a corrente de um só: 28 °C onde são ~170 | corrente de cada um, somadas |
 | Resposta ao degrau da via | usa o Z da própria via | Z da trilha (50 Ω), como em Johnson |
-| Perda nas vias diferenciais | 40·log(1−\|Γ\|), até 28 vezes a real | pior caso exato do descasamento |
+| Perda nas vias diferenciais | 40·log(1−\|Γ\|): 28 vezes a real nos valores padrão | pior caso exato do descasamento |
 | Broca para pino quadrado | diagonal + 2 mil: com o plating, o pino não entra | diagonal + 0,15 mm + plating |
-| Furo, plating ou altura fora da faixa | troca o número calado | avisa |
+| Furo, plating, altura ou elevação fora da faixa | troca o número calado | avisa |
 
-As medidas estão em `tests/test_field_solver.py`, e os valores lidos do Saturn
-continuam nos testes, com o fator exato que separa um do outro.
+As faixas de erro das impedâncias são de ~260 geometrias sorteadas, com trilha não mais
+estreita que o cobre e cobre até metade da altura até o plano; fora disso a tela avisa.
+Uma amostra está em `tests/test_field_solver.py`, e os valores lidos do Saturn continuam
+nos testes, com o fator exato que separa um do outro.
 
 **Onde desconfiar:** os fatores de espessura da placa e de plano da IPC-2152 são os do
 Saturn (a norma é paga e não foi conferida); num modelo térmico, placa acima de 80 mil
-e plano pequeno ajudam menos do que eles dizem. A tela avisa. O par broadside ainda usa
-a fórmula do Saturn, que erra de −17 % a +9 %.
+e plano pequeno ajudam menos do que eles dizem. A tela avisa.
 
 ## Crosstalk
 

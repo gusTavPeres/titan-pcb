@@ -201,7 +201,7 @@ def _conductor(v, o, rows):
                   plane={"não": None, "0.5oz / 1oz": "1oz", "2oz": "2oz"}[v["plane"]],
                   plane_distance_mil=v["dist"], parallel_count=v["n"], material=o.material)
     if v["solve"] == "largura":
-        value = next((b for a, b in rows if a.startswith("Largura")), "")
+        value = next((b for a, b in rows if a == tr("Largura da base (layout)")), "")
         width = float(value.split()[0]) / (MIL_TO_MM if metric else 1) if value else v["w"]
     else:
         width = v["w"]

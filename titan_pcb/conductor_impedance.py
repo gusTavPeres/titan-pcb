@@ -1,20 +1,20 @@
 """Conductor Impedance — os 6 tipos de "Passive Circuits".
 
-- Microstrip: Hammerstad & Jensen, com os números do Saturn PCB Toolkit V8.48
+- Microstrip: Hammerstad & Jensen
   - Zo(0) = Z01(ur) / sqrt(Ee(ur))      (H&J com correção de espessura)
   - Zo(f) = Zo(0) * sqrt(Eeff0/Eeff(f)) * (Eeff(f)-1)/(Eeff0-1)
   - Tpd   = sqrt(Eeff(f)) / 11.8 in/ns  (o Saturn usa c = 11.8 in/ns)
 - Coplanar Wave: CPW com plano de terra (integrais elípticas via AGM)
 - Lo = Zo*Tpd, Co = Tpd/Zo
 
-Daqui em diante os números NÃO são os do Saturn, de propósito (1.7). Ele usa as
-fórmulas da IPC-2141 fora da faixa delas e chega a mostrar impedância negativa.
-Erros medidos contra um solucionador de campo 2D (tests/test_field_solver.py):
-- Stripline: Wheeler 1978, 0,4 % (IPC-2141: até -148 %)
+Só a coplanar tem os números do Saturn; nas outras ele erra, e desde a 1.7 o Titan
+não copia. Erros medidos contra um solucionador de campo 2D (tests/test_field_solver.py),
+com trilha não mais estreita que a espessura do cobre:
+- Microstrip: H&J publicado, -1 a 0 % (o Saturn fixa um termo e mostra 1 a 3 % a mais)
+- Stripline: Wheeler 1978, 0,5 % (IPC-2141: até -148 %, impedância negativa)
 - Stripline Asym e Dual Stripline: interpolação entre a simétrica do plano mais
-  próximo e a do outro plano no infinito, -0,8 a +1,3 % (as três do Saturn: de
-  -31 a +38 %, ou negativas)
-- Microstrip Embed: Bahl & Stuchly, -2,7 a +0,8 % (IPC-2141: até -39 %)
+  próximo e a do outro plano no infinito, dentro de 3 % (Saturn: -31 a +38 %)
+- Microstrip Embed: Bahl & Stuchly, -5 a 0 % (IPC-2141: até -77 %)
 
 Todos os tipos internos usam só o cobre base (o plating não entra); o
 microstrip usa base + plating. Entradas em mils.
@@ -25,8 +25,8 @@ from __future__ import annotations
 from math import exp, sqrt, tanh
 
 from .constants import PI
-from .crosstalk import _stripline_wheeler
-from .er_effective import calc_er_effective, z01
+from .crosstalk import _hj_z_air, _stripline_wheeler
+from .er_effective import calc_er_effective
 
 _C_IN_PER_NS = 11.8
 _TPD_STRIP = 1.017 / 12.0 * 1000.0  # ps/in por sqrt(Er) (IPC: 1.017 ns/ft)
@@ -42,7 +42,7 @@ def microstrip_impedance(
     """Retorna er_eff, Zo (ohm), Lo (nH/in), Co (pF/in) e Tpd (ps/in)."""
     r = calc_er_effective(w_mil, h_mil, er, freq_mhz, copper_mil=copper_mil)
     e0, ef = r.er_static_dispersion_base, r.er_effective
-    z0 = z01(r.u_effective) / sqrt(r.er_static)
+    z0 = _hj_z_air(r.u_effective) / sqrt(r.er_static)
     if e0 > 1.0:
         z0 *= sqrt(e0 / ef) * (ef - 1.0) / (e0 - 1.0)
     tpd_ps_in = sqrt(ef) * 1000.0 / _C_IN_PER_NS
@@ -72,7 +72,7 @@ def _check(**dims: float) -> None:
 
 def microstrip_air(w: float, h: float, t: float) -> float:
     """Microstrip sem dielétrico (ohm), com a correção de espessura de H&J."""
-    return z01(calc_er_effective(w, h, 1.0, 0.0, copper_mil=t).u_effective)
+    return _hj_z_air(calc_er_effective(w, h, 1.0, 0.0, copper_mil=t).u_effective)
 
 
 def cover_er(e_bare: float, er: float, h: float, cover: float) -> float:
@@ -99,9 +99,9 @@ def embedded_microstrip_impedance(
 def far_plane_weight(near: float, far: float) -> float:
     """Quanto do caso simétrico sobra com o segundo plano mais longe (1 = simétrica, 0 = sem ele).
 
-    O expoente 1,2 foi ajustado em 40 geometrias do solucionador (W/H 0,3 a 8, H2/H1 1 a 12).
+    O expoente foi ajustado em 40 geometrias do solucionador (W/H 0,3 a 8, H2/H1 1 a 12).
     """
-    return (near / far) ** 1.2
+    return (near / far) ** 1.3
 
 
 def _strip(w: float, h1: float, h2: float, er: float, t: float) -> float:

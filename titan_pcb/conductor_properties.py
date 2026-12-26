@@ -260,6 +260,7 @@ def conductor_width_mod(
         etch_factor=etch_factor, temp_rise_c=temp_rise_c, ambient_c=ambient_c, material_tg_c=material_tg_c,
         freq_mhz=freq_mhz, pcb_thickness_mil=pcb_thickness_mil, plane=plane,
         plane_distance_mil=plane_distance_mil, parallel_count=parallel_count, material=material,
+        load_current_a=0.0,  # aqui não há carga: o aviso de Tg só olha a elevação pedida
     )
 
     def amps(w: float) -> float:
