@@ -91,11 +91,11 @@ a 1.7, estes resultados são diferentes de propósito:
 | Microstrip | 1 a 3 % a mais | −1 a 0 % |
 | Stripline (IPC-2141) | até −148 %: com trilha larga, impedância negativa | 0,5 % |
 | Stripline assimétrica e dual | −31 % a +38 % (opções "IPC-2141" e "Wadell"), ou negativa | −1 a +3 % |
-| Microstrip embutida | até −77 % | −5 a 0 % |
+| Microstrip embutida | até −77 % | −6 a 0 % |
 | Par pela borda, microstrip | até +34 % (placa de 1,6 mm e 2 camadas: 136 Ω onde são 101) | −7 a 0 % |
-| Par pela borda, camada interna | −20 % a +30 %, ou negativa | −5 a +4 % |
+| Par pela borda, camada interna | −20 % a +30 %, ou negativa | −6 a +4 % |
 | Par pela borda, embutido | até −39 % | −8 a +1 % |
-| Par broadside | −44 % a +182 % | −4 a +1 % |
+| Par broadside | −44 % a +182 % | −5 a +1 % |
 | Resistência da trilha e da via | temperatura corrigida duas vezes: +16 % a 42 °C, +24 % a 85 °C | uma vez |
 | Condutores em paralelo com carga | temperatura com a corrente de um só: 28 °C onde são ~170 | corrente de cada um, somadas |
 | Resposta ao degrau da via | usa o Z da própria via | Z da trilha (50 Ω), como em Johnson |

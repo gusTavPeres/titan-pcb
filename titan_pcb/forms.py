@@ -147,6 +147,8 @@ def _impedance(v, o):
         rows.append((tr("Er efetivo"), f"{r['er_effective']:.4f}"))
     if r.get("warning"):
         rows.append(("", tr("⚠ H2 + cobre ≥ H1: condutor fora do dielétrico")))
+    if t == "Microstrip Embed" and base > 0.5 * x:
+        rows.append(("", tr("⚠ cobre acima de metade da altura do condutor: pode errar mais de 5 %")))
     if w < (o.total_copper_mil if t == "Microstrip" else base):
         rows.append(("", tr("⚠ trilha mais estreita que a espessura do cobre: pode errar mais de 10 %")))
     return rows
@@ -366,15 +368,17 @@ def _embedded(v, o):
 
 def _ohm(v, o):
     r = ohms_law.ohm_law(solve_for=OHM_SOLVE[v["solve"]], volts=v["v"], amps=v["i"], ohms=v["r"])
-    if v["vs"] <= v["vl"]:
-        raise ValueError("LED: a alimentação deve ser maior que a tensão direta")
-    led = ohms_law.led_resistor(v["vs"], v["vl"], v["il"] / 1000.0)
-    led_i = ohms_law.led_current(v["vs"], v["vl"], v["rl"])
-    return [
+    rows = [
         (tr("V / I / R  (resolvendo {what})", what=tr(v["solve"])),
          f"{r['volts']:.4g} V  {r['amps']:.4g} A  {r['ohms']:.4g} Ω"),
         (tr("Potência"), f"{r['watts']:.4g} W"),
         ("", ""),
+    ]
+    if v["vs"] <= v["vl"]:  # LED impossível não apaga a lei de Ohm
+        return rows + [("", "⚠ " + tr("LED: a alimentação deve ser maior que a tensão direta"))]
+    led = ohms_law.led_resistor(v["vs"], v["vl"], v["il"] / 1000.0)
+    led_i = ohms_law.led_current(v["vs"], v["vl"], v["rl"])
+    return rows + [
         (tr("LED: resistor para a corrente pedida"), f"{led['resistance_ohm']:.2f} Ω  ({led['power_w'] * 1000:.2f} mW)"),
         (tr("LED: corrente com o resistor dado"), f"{led_i['current_a'] * 1000:.2f} mA  ({led_i['power_w'] * 1000:.2f} mW)"),
     ]
@@ -872,7 +876,7 @@ def convert_lengths(fields, texts: dict[str, str], to_metric: bool) -> dict[str,
 
 
 # onde um número negativo faz sentido: (página, campo); None = a página toda
-_SIGNED = {("Conversões", None), ("Lei de Ohm", "v"), ("Lei de Ohm", "i")}
+_SIGNED = {("Conversões", None), ("Lei de Ohm", "v"), ("Lei de Ohm", "i"), ("Associações / atenuadores", "vin")}
 
 
 def _values_in_mil(index: int, texts: dict[str, str], opts: StackupOptions) -> dict:

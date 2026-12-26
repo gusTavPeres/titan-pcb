@@ -52,6 +52,8 @@ EN = {
     "Tg (°C, vazio = não tem)": "Tg (°C, empty = none)",
     "“{x}” é ambíguo: escreva {a} ou {b}": "“{x}” is ambiguous: type {a} or {b}",
     "“{label}” não pode ser negativo": "“{label}” cannot be negative",
+    "⚠ cobre acima de metade da altura do condutor: pode errar mais de 5 %":
+        "⚠ copper above half the conductor height: may be off by more than 5 %",
     "⚠ trilha mais estreita que a espessura do cobre: pode errar mais de 10 %":
         "⚠ trace narrower than the copper thickness: may be off by more than 10 %",
     "as dimensões devem ser maiores que 0": "dimensions must be greater than 0",

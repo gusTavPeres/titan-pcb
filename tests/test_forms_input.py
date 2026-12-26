@@ -43,8 +43,9 @@ def test_negative_where_it_makes_no_sense():
         with pytest.raises(ValueError, match="não pode ser negativo"):
             run(title, **{field: -1})
     assert run("Conversões", t=-40, g=-3, re=-1) and run("Lei de Ohm", v=-5)
-    with pytest.raises(ValueError, match="tensão direta"):
-        run("Lei de Ohm", vs=1, vl=2)
+    assert run("Associações / atenuadores", vin=-5)
+    led = run("Lei de Ohm", vs=3, vl=3.4)  # LED branco em 3 V: o aviso não apaga a lei de Ohm
+    assert "tensão direta" in "".join(led.values()) and led["Potência"] == "12 W"
     with pytest.raises(ValueError, match="valor inválido"):
         run("Associações / atenuadores", vals="100, 220")
 
@@ -123,6 +124,8 @@ def test_warnings_where_the_numbers_are_optimistic():
     assert "placa grossa" in warns(pcb=125) and "placa grossa" not in warns()
     assert "plano contínuo" in warns(plane="2oz")
     assert "IPC-2221 é antiga" in warns(StackupOptions(ipc_version="2221"), w=300) and "antiga" not in warns(w=300)
+    embed = lambda x, oz: "".join(run("Impedância", StackupOptions(base_copper_oz=oz), tipo="Microstrip Embed", w=5, h=12, x=x).values())  # noqa: E731
+    assert "metade da altura" in embed(3, 2) and "metade da altura" not in embed(8, 0.5)
     assert "Tg" in warns(StackupOptions(ambient_temp_c=100), iload=5)
 
 
