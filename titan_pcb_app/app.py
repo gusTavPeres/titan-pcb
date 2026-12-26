@@ -45,11 +45,11 @@ def _is_dark(app) -> bool:
         return True
     if toga.platform.current_platform != "linux":
         return False
-    try:  # o Toga só olha a preferência do programa; um tema como Yaru-dark aparece na cor do texto
+    try:  # o Toga só olha a preferência do programa; um tema como Yaru-dark aparece na cor de fundo
         from gi.repository import Gtk
 
-        c = Gtk.Label().get_style_context().get_color(Gtk.StateFlags.NORMAL)
-        return c.red + c.green + c.blue > 1.5
+        found, c = Gtk.Window().get_style_context().lookup_color("theme_bg_color")
+        return found and c.red + c.green + c.blue < 1.5
     except Exception:  # noqa: BLE001 - outra versão do GTK: fica no claro
         return False
 

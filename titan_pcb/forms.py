@@ -286,25 +286,25 @@ def _fusing(v, o):
         multiplier=v["k"], etch_factor=o.etch_factor,
     )
     return [
+        (tr("Corrente de fusão"), f"{r['current_a']:.4f} A"),
         (tr("Área da seção"), f"{r['area_sq_mil']:.2f} mil²"),
         (tr("Área (circular mils)"), f"{r['area_cmil']:.2f} cmil"),
-        (tr("Corrente de fusão"), f"{r['current_a']:.4f} A"),
     ]
 
 
 def _spacing(v, o):
     return [
-        (tr("Faixa IPC-2221"), spacing.range_for_voltage(v["v"])),
         (tr("Espaçamento mínimo"), mil(spacing.spacing_for_voltage(v["v"], v["dev"]))),
+        (tr("Faixa IPC-2221"), spacing.range_for_voltage(v["v"])),
     ]
 
 
 def _planar(v, o):
     r = planar_inductor.planar_inductor(v["n"], v["w"], v["s"], v["d"], shape=SHAPES[v["shape"]])
     return [
+        (tr("Indutância"), f"{r['inductance_nh']:.4f} nH"),
         (tr("Diâmetro interno"), mil(r["inner_diameter"])),
         (tr("Fator de preenchimento"), f"{r['fill_factor']:.4f}"),
-        (tr("Indutância"), f"{r['inductance_nh']:.4f} nH"),
     ]
 
 
@@ -363,7 +363,7 @@ def _wavelength(v, o):
 
 def _embedded(v, o):
     r = embedded_resistor.embedded_resistor(v["rq"], v["l"], v["w"])
-    return [(tr("Área"), area(r["area"])), (tr("Resistência"), f"{r['resistance_ohm']:.3f} Ω")]
+    return [(tr("Resistência"), f"{r['resistance_ohm']:.3f} Ω"), (tr("Área"), area(r["area"]))]
 
 
 def _ohm(v, o):
@@ -512,6 +512,7 @@ def _via(v, o):
         temp_rise_c=o.temp_rise_c, ambient_c=o.ambient_temp_c, via_count=v["n"], ipc_version=o.ipc_version,
     )
     rows = [
+        (tr("Corrente p/ +{rise} °C", rise=f"{o.temp_rise_c:g}"), f"{r['current_a']:.4f} A"),
         (tr("Razão de aspecto"), f"{r['aspect_ratio']:.2f}:1" + (tr("  ⚠ acima do limite") if r["aspect_ratio_exceeded"] else "")),
         (tr("Capacitância"), _opt(r["capacitance_pf"], ".4f", "pF")),
         (tr("Indutância"), _opt(r["inductance_nh"], ".4f", "nH")),
@@ -520,7 +521,6 @@ def _via(v, o):
         (tr("Resposta ao degrau (T10-90, trilha de 50 Ω)"), _opt(r["step_response_ps"], ".4f", "ps")),
         (tr("Resistência DC"), f"{r['resistance_ohm']:.5f} Ω"),
         ("", ""),
-        (tr("Corrente p/ +{rise} °C", rise=f"{o.temp_rise_c:g}"), f"{r['current_a']:.4f} A"),
         (tr("Seção do cobre"), f"{r['area_sq_mil']:.2f} mil²"),
         (tr("Potência"), f"{r['power_w']:.5f} W  ({r['power_dbm']:.4f} dBm)"),
         (tr("Queda de tensão"), f"{r['voltage_drop_mv']:.4f} mV"),
