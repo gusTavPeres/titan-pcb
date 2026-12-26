@@ -128,6 +128,13 @@ def two_conductors_between_bga_pads(distance: float, land_diameter: float, spaci
 
 
 def corner_to_corner(side_a: float, side_b: float) -> dict[str, float]:
-    """Diagonal de um pino retangular e brocas sugeridas (mils)."""
+    """Diagonal de um pino retangular e brocas sugeridas (mils).
+
+    Furo acabado = diagonal + 0,15 mm (6 mil) no mínimo; a broca soma 2 mil de
+    plating (1 mil por parede). O Saturn soma só 2 mil à diagonal: com o plating
+    o pino não entra.
+    """
+    if min(side_a, side_b) <= 0:
+        raise ValueError("as dimensões devem ser maiores que 0")
     diag = math.hypot(side_a, side_b)
-    return {"diagonal": diag, "min_drill": float(round(diag + 2.0)), "max_drill": float(round(diag + 11.0))}
+    return {"diagonal": diag, "min_drill": float(math.ceil(diag + 8.0)), "max_drill": float(round(diag + 14.0))}

@@ -24,16 +24,19 @@ EN = {
     "Zdiff alvo (Ω, só Custom)": "Target Zdiff (Ω, Custom only)",
     "Tolerância ± (%)": "Tolerance ± (%)",
     "Int Sym e broadside: H = plano a plano (broadside: S = separação vertical). Int Asym: H1 abaixo, "
-    "H2 acima. Embed: H1 = altura do condutor, H2 = dielétrico total. Fórmulas válidas em 0,1 < W/H, S/H < 3.":
+    "H2 acima. Embed: H1 = altura do condutor, H2 = dielétrico total.":
         "Int Sym and broadside: H = plane to plane (broadside: S = vertical separation). Int Asym: H1 below, "
-        "H2 above. Embed: H1 = conductor height, H2 = total dielectric. Formulas valid for 0.1 < W/H, S/H < 3.",
+        "H2 above. Embed: H1 = conductor height, H2 = total dielectric.",
     "{z} Ω  ✔ dentro de {target} Ω ± {tol}%": "{z} Ω  ✔ within {target} Ω ± {tol}%",
     "{z} Ω  ✘ fora de {target} Ω ± {tol}%": "{z} Ω  ✘ outside {target} Ω ± {tol}%",
     "Faixa alvo": "Target range",
     "{lo} a {hi} Ω": "{lo} to {hi} Ω",
-    "  ⚠ fora de 0,1–3": "  ⚠ outside 0.1–3",
-    "Broadside: o Saturn não calcula Zo/NEXT para este tipo.":
-        "Broadside: Saturn does not calculate Zo/NEXT for this type.",
+    "  ⚠ fora da faixa das fórmulas": "  ⚠ outside the formulas' range",
+    "o cobre não cabe entre os planos": "the copper does not fit between the planes",
+    "fora da faixa da fórmula: a trilha é larga demais para essa separação":
+        "outside the formula's range: the trace is too wide for that separation",
+    "Broadside: fórmula do Saturn, que erra de −17 a +9 %. Sem Zo nem NEXT.":
+        "Broadside: Saturn's formula, off by −17 to +9 %. No Zo or NEXT.",
     "Kb (terminado)": "Kb (terminated)",
     "NEXT (terminado)": "NEXT (terminated)",
     "Kb' (não terminado)": "Kb' (unterminated)",
@@ -53,14 +56,14 @@ EN = {
     "Er vem das opções. Use o campo da entrada escolhida.":
         "Er comes from the options. Fill in the field of the selected input.",
     "λ no ar": "λ in air",
-    "Comprimento máx. ({frac} λ)": "Max. length ({frac} λ)",
+    "Comprimento máx. ({frac} λ no ar)": "Max. length ({frac} λ in air)",
     "IPC-2251 só vale com tempo de subida.": "IPC-2251 only applies with a rise time.",
     "Banda (0,35/tr)": "Bandwidth (0.35/tr)",
     "Velocidade (c/√Er)": "Velocity (c/√Er)",
     "IPC-2251: distância de subida": "IPC-2251: rise distance",
     "IPC-2251: comprimento máx.": "IPC-2251: max. length",
     "Frequência: λ no ar": "Frequency domain: λ in air",
-    "Frequência: comprimento máx.": "Frequency domain: max. length",
+    "Frequência: comprimento máx. (λ no ar)": "Frequency domain: max. length (λ in air)",
     "borda: Sr = tr·v": "edge: Sr = tr·v",
     "λ × {frac} (f = 0,35/tr)": "λ × {frac} (f = 0.35/tr)",
     "tr {tr} · banda {bw}": "tr {tr} · bandwidth {bw}",
@@ -126,11 +129,13 @@ GLOSSARY = {
     ],
     "Par diferencial": [
         ("Zdiff", "Impedância diferencial: a que o sinal diferencial vê entre as duas trilhas, 2·Zodd. É o valor a "
-                  "casar com o protocolo (por exemplo 100 Ω em LVDS e HDMI, 90 Ω em USB). Fórmulas do Saturn PCB Toolkit "
-                  "(IPC-2141/Wadell) para cada tipo de acoplamento.",
+                  "casar com o protocolo (por exemplo 100 Ω em LVDS e HDMI, 90 Ω em USB). Kirschning & Jansen "
+                  "(microstrip) e Cohn (stripline): de 1 a 8 % contra um solucionador de campo. As da IPC-2141, que o "
+                  "Saturn usa, dão até 34 % a mais numa placa de 1,6 mm com duas camadas.",
          "Zdiff", "Differential impedance: what the differential signal sees between the two traces, 2·Zodd. This "
-                  "is the value to match to the protocol (for example 100 Ω for LVDS and HDMI, 90 Ω for USB). Saturn PCB "
-                  "Toolkit formulas (IPC-2141/Wadell) for each coupling type."),
+                  "is the value to match to the protocol (for example 100 Ω for LVDS and HDMI, 90 Ω for USB). Kirschning & "
+                  "Jansen (microstrip) and Cohn (stripline): within 1 to 8 % of a field solver. The IPC-2141 formulas "
+                  "Saturn uses read up to 34 % high on a 1.6 mm two-layer board."),
         ("Faixa alvo", "Alvo do protocolo (ou o digitado em Custom) ± a tolerância escolhida. Zdiff dentro da faixa "
                        "aparece com ✔; fora, com ✘.",
          "Target range", "Protocol target (or the value typed for Custom) ± the chosen tolerance. A Zdiff inside "
@@ -139,15 +144,15 @@ GLOSSARY = {
                  "Zodd em relação a Zo; trilhas mais próximas, Zodd menor.",
          "Zodd", "Impedance of each trace when the two carry opposite signals (odd mode). Coupling pulls Zodd below "
                  "Zo; the closer the traces, the lower Zodd."),
-        ("Zo / Zeven", "Zo é a impedância de uma trilha sozinha; Zeven = Zo²/Zodd é a do modo par (mesmo sinal nas "
+        ("Zo / Zeven", "Zo é a impedância de uma trilha sozinha; Zeven é a do modo par (mesmo sinal nas "
                        "duas), que pesa no ruído de modo comum. Nos tipos broadside o Saturn não calcula Zo, Zeven "
                        "nem o NEXT.",
-         "Zo / Zeven", "Zo is the impedance of a single trace on its own; Zeven = Zo²/Zodd is that of the even mode "
+         "Zo / Zeven", "Zo is the impedance of a single trace on its own; Zeven is that of the even mode "
                        "(same signal on both), which matters for common-mode noise. For the broadside types Saturn "
                        "does not calculate Zo, Zeven or NEXT."),
-        ("W/H, S/H", "Proporções da geometria. As fórmulas só valem com as duas entre 0,1 e 3; fora disso aparece o "
+        ("W/H, S/H", "Proporções da geometria. As fórmulas valem com as duas entre 0,1 e 10 (3 nas broadside); fora disso aparece o "
                      "aviso e o resultado é só uma estimativa.",
-         "W/H, S/H", "Geometry ratios. The formulas are only valid with both between 0.1 and 3; outside that range "
+         "W/H, S/H", "Geometry ratios. The formulas hold with both between 0.1 and 10 (3 for broadside); outside that range "
                      "a warning is shown and the result is only an estimate."),
         ("Kb e NEXT (terminado)", "Coeficiente de acoplamento reverso com a linha terminada, "
                                   "Kb = (Zeven − Zodd)/(Zeven + Zodd + 2·Zeven·Zodd/Zo), e o ruído na ponta próxima "

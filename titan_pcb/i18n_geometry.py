@@ -59,7 +59,8 @@ EN = {
     "em escala · a IPC-7351A usa o maior valor da faixa": "to scale · IPC-7351A uses the top of the range",
     # ------------------------------------------------ condutor entre pads TH/BGA
     "Condutores": "Conductors",
-    "Distância entre pads (mil)": "Pad pitch (mil)",
+    "Passo entre pads, centro a centro (mil)": "Pad pitch, center to center (mil)",
+    "a área e a distância devem ser maiores que 0": "the area and the distance must be greater than 0",
     "Largura do condutor (mil)": "Conductor width (mil)",
     "Espaçamento (mil)": "Spacing (mil)",
     "Anel mínimo (mil)": "Minimum annular ring (mil)",
@@ -199,10 +200,12 @@ GLOSSARY = {
          "Fill factor", "(OD − ID)/(OD + ID), from 0 to 1: how far the spiral reaches into the center. High values "
                         "put small turns near the center, which add little inductance and plenty of resistance."),
         ("Indutância", "Wheeler modificada de Mohan et al. (1999): L = K1·µ0·n²·d_méd/(1 + K2·ρ), com K1 e K2 do "
-                       "formato, d_méd a média dos diâmetros e ρ o fator de preenchimento. Erro típico de poucos % "
-                       "para espiral de uma camada, sem plano de cobre logo abaixo.",
+                       "formato, d_méd a média dos diâmetros e ρ o fator de preenchimento. Erra até 7 % "
+                       "numa espiral de uma camada com 2 ou mais voltas (de 8 a 20 % para menos com uma só), sem "
+                       "plano de cobre logo abaixo.",
          "Inductance", "Mohan et al. (1999) modified Wheeler: L = K1·µ0·n²·d_avg/(1 + K2·ρ), with K1 and K2 set by "
-                       "the shape, d_avg the mean diameter and ρ the fill factor. Typical error is a few % for a "
-                       "single-layer spiral with no copper plane right below it."),
+                       "the shape, d_avg the mean diameter and ρ the fill factor. Within 7 % for a "
+                       "single-layer spiral with 2 or more turns (8 to 20 % low with just one), with no copper plane "
+                       "right below it."),
     ],
 }

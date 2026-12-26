@@ -11,9 +11,13 @@ próprio executável):
   placa, plano e material; com N paralelos usa a seção total N*A e divide
   a corrente por N.
 - Camada interna não recebe plating (espessura = só o cobre base).
-- Resistência: rho em degraus de 20 °C vezes (1 + 0.00393*(T-20)), com
-  T = ambiente + elevação. O Saturn corrige a temperatura duas vezes (degrau
-  e linear); reproduzido de propósito.
+- Resistência: rho = 1.724e-8 ohm*m a 20 °C vezes (1 + 0.00393*(T-20)), com
+  T = ambiente + elevação. O Saturn corrige a temperatura duas vezes (uma
+  tabela em degraus e a reta) e mostra 16 % a mais a 42 °C, 24 % a 85 °C e 16 %
+  a menos a -20 °C; até a 1.6 o Titan repetia isso.
+- Condutores em paralelo: corrente, carga e queda são SEMPRE as de cada um; a
+  elevação sai da soma. O Saturn mistura (queda com a carga em cada trilha,
+  temperatura com a mesma carga no total) e divide pelo modificador do plano.
 - Skin depth com rho = 1.72e-8 ohm*m fixo; percentual = 2*delta/T, máx. 100.
 """
 
@@ -27,9 +31,7 @@ METHODS = ("ipc2152", "ipc2152_mod", "ipc2221")
 MAX_LENGTH_MIL = 1_200_000.0  # limites do Saturn
 MAX_TEMP_RISE_C = 200.0
 
-# rho do cobre (ohm*mil) por faixa: vale o valor do topo da faixa
-_RHO_STEPS = ((-40, 0.519e-3), (-20, 0.572e-3), (0, 0.625e-3), (20, 0.6787e-3), (40, 0.732e-3), (60, 0.785e-3))
-_RHO_HOT = 0.839e-3
+RHO_CU_20 = 0.6787e-3  # ohm*mil a 20 °C (cobre recozido, 1.724e-8 ohm*m)
 _ALPHA = 0.00393
 
 # Degraus de 10 mils: (limite inferior, fator); abaixo de 10 mils vale o default
@@ -54,9 +56,8 @@ def _step(x: float, table, below: float) -> float:
 
 
 def copper_resistivity(temp_c: float) -> float:
-    """rho (ohm*mil) que o Saturn usa na temperatura do condutor."""
-    rho = next((v for lim, v in _RHO_STEPS if temp_c <= lim), _RHO_HOT)
-    return rho * (1.0 + _ALPHA * (temp_c - 20.0))
+    """rho do cobre (ohm*mil) na temperatura do condutor."""
+    return RHO_CU_20 * (1.0 + _ALPHA * (temp_c - 20.0))
 
 
 def area_modifier(area_sq_mil: float, temp_rise_c: float) -> float:
@@ -160,10 +161,12 @@ def conductor_properties(
 
     pcb_thickness_mil, plane, plane_distance_mil, parallel_count e material só
     contam em method='ipc2152_mod' (no Saturn ficam desabilitados nos outros).
-    Com paralelos, corrente/potência/queda/resistência são por condutor e a
-    seção é a total. Unidades: mils, sq mils, A, ohm, W, V, °C.
+    Com paralelos, corrente (a de carga também), potência, queda e resistência
+    são de cada condutor e a seção é a total. Unidades: mils, sq mils, A, ohm, W, V, °C.
     """
     _check(length_mil, temp_rise_c)
+    if load_current_a < 0:
+        raise ValueError("a corrente de carga não pode ser negativa")
     mod = method == "ipc2152_mod"
     n = max(1, int(parallel_count)) if mod else 1
     t = _thickness(base_copper_oz, plating_oz, internal)
@@ -175,17 +178,14 @@ def conductor_properties(
     ka = _k(method, internal) * area**0.725 * geom
     current = ka * env * temp_rise_c**0.44 / n
     out = _electrical(current, a1, t, length_mil, ambient_c + temp_rise_c, material_tg_c, freq_mhz)
-    # Temperatura com a corrente de carga: inverte a mesma equação, como o Saturn
-    # faz: corrente de carga sem dividir por N e, com paralelos, plano e
-    # material multiplicando em vez de dividir (comportamento do Saturn).
-    env_load = env if n == 1 else 1.0 / env
-    load_rise = (load_current_a / (ka * env_load)) ** (1 / 0.44)
+    load_rise = (n * load_current_a / (ka * env)) ** (1 / 0.44)  # a mesma equação, invertida
     out.update(
         area_sq_mil=area,
         current_a=current,
-        current_density_a_per_sq_mil=current / area,
+        current_density_a_per_sq_mil=current / a1,
         loaded_voltage_drop_v=load_current_a * out["resistance_ohm"],
         loaded_temp_c=ambient_c + load_rise,
+        tg_exceeded=ambient_c + max(temp_rise_c, load_rise) > material_tg_c,
     )
     return out
 
@@ -202,11 +202,12 @@ def conductor_width(
     ambient_c: float = 22.0,
     material_tg_c: float = 130.0,
     freq_mhz: float = 1.0,
+    etch_factor: EtchFactor = "2:1",
 ) -> dict[str, float | bool]:
     """Resolve a largura (Solve For = Conductor Width); só 'ipc2152' e 'ipc2221'.
 
-    Como no Saturn, width_mil = seção / espessura, sem descontar o etch
-    (é a largura média da seção, não a da base).
+    width_mil = seção / espessura: a largura média, como no Saturn.
+    base_width_mil: a da base, que é a que se desenha no layout (o etch come o topo).
     """
     if method == "ipc2152_mod":
         raise ValueError("o Saturn não resolve largura com modificadores")
@@ -216,7 +217,9 @@ def conductor_width(
     t = _thickness(base_copper_oz, plating_oz, internal)
     area = (current_a / (_k(method, internal) * temp_rise_c**0.44)) ** (1 / 0.725)
     out = _electrical(current_a, area, t, length_mil, ambient_c + temp_rise_c, material_tg_c, freq_mhz)
-    out.update(width_mil=area / t, area_sq_mil=area, current_a=current_a)
+    mean = area / t
+    out.update(width_mil=mean, base_width_mil=mean + (t - effective_width_mil(t, t, etch_factor)),
+               area_sq_mil=area, current_a=current_a)
     return out
 
 

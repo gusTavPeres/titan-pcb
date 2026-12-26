@@ -104,8 +104,6 @@ EN = {
     "Módulo": "Magnitude",
     "Ângulo (°)": "Angle (°)",
     "Ângulo a converter": "Angle to convert",
-    "Retangular → polar usa atan(Im/Re) sem ajuste de quadrante, como o Saturn.":
-        "Rectangular to polar uses atan(Im/Re) without quadrant correction, as Saturn does.",
     "Saída (dBm in + ganho − atenuador)": "Output (dBm in + gain − attenuator)",
     "Ganho de tensão / volts de saída": "Voltage gain / output volts",
     "Retangular → polar": "Rectangular → polar",
@@ -206,10 +204,10 @@ GLOSSARY = {
                             "dada (só o ganho, sem o atenuador).",
          "Voltage gain", "Voltage ratio of the gain: 10^(dB/20), and the output voltage for the given input voltage "
                          "(gain only, without the attenuator)."),
-        ("Retangular ↔ polar", "Re + jIm vira módulo √(Re² + Im²) e ângulo atan(Im/Re), e vice-versa. Como no "
-                               "Saturn, o ângulo não corrige o quadrante quando Re < 0.",
-         "Rectangular ↔ polar", "Re + jIm becomes magnitude √(Re² + Im²) and angle atan(Im/Re), and back. As in "
-                                "Saturn, the angle is not quadrant-corrected when Re < 0."),
+        ("Retangular ↔ polar", "Re + jIm vira módulo √(Re² + Im²) e ângulo de −180° a 180°, "
+                               "e vice-versa.",
+         "Rectangular ↔ polar", "Re + jIm becomes magnitude √(Re² + Im²) and an angle from −180° to "
+                                "180°, and back."),
         ("Ângulo", "Graus ↔ radianos: rad = graus × π/180. O mesmo número é convertido nos dois sentidos.",
          "Angle", "Degrees ↔ radians: rad = degrees × π/180. The same number is converted both ways."),
     ],

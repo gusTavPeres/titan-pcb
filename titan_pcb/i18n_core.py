@@ -49,7 +49,9 @@ EN = {
     "nenhum": "none",
     "Substrato": "Substrate",
     "Er": "Er",
-    "Tg (°C)": "Tg (°C)",
+    "Tg (°C, vazio = não tem)": "Tg (°C, empty = none)",
+    "“{x}” é ambíguo: escreva {a} ou {b}": "“{x}” is ambiguous: type {a} or {b}",
+    "as dimensões devem ser maiores que 0": "dimensions must be greater than 0",
     "Ambiente (°C)": "Ambient (°C)",
     "Elevação de temperatura (°C)": "Temperature rise (°C)",
     "Norma de corrente": "Current standard",
@@ -139,7 +141,6 @@ EN = {
     # ---------------------------------------------------------- impedância
     "Frequência (MHz, só microstrip)": "Frequency (MHz, microstrip only)",
     "H2 / C / gap G (mil)": "H2 / C / gap G (mil)",
-    "Fórmula (Stripline Asym)": "Formula (Stripline Asym)",
     "Microstrip: W, H, f (cobre base + plating). Embed: H1 = dielétrico total, H2 = altura do condutor. "
     "Stripline: H = condutor a cada plano. Asym: H1/H2 = condutor a cada plano. Dual: H e C. "
     "Coplanar: H e gap G (sem cobre). Internas usam só o cobre base.":
@@ -154,7 +155,7 @@ EN = {
     "Espaçamento S, borda a borda (mil)": "Spacing S, edge to edge (mil)",
     "H: dielétrico (microstrip) ou plano a plano (stripline), mil":
         "H: dielectric (microstrip) or plane to plane (stripline), mil",
-    "Tempo de subida da agressora (ns)": "Aggressor rise time (ns)",
+    "Tempo de subida da agressora (ns, 0–100 %)": "Aggressor rise time (ns, 0–100 %)",
     "Amplitude do sinal na agressora (V)": "Aggressor signal amplitude (V)",
     "Driver (Ω, Z0 = casado)": "Driver (Ω, Z0 = matched)",
     "Receptor (Ω, Z0 = casado, ou aberto)": "Receiver (Ω, Z0 = matched, or open)",
@@ -205,21 +206,30 @@ EN = {
     "Distância ao plano (mil)": "Distance to plane (mil)",
     "Condutores em paralelo": "Parallel conductors",
     "Frequência (MHz, 0 = DC)": "Frequency (MHz, 0 = DC)",
-    "Corrente de carga (A)": "Load current (A)",
+    "Corrente de carga (A, em cada condutor)": "Load current (A, in each conductor)",
+    "a corrente de carga não pode ser negativa": "the load current cannot be negative",
     "Corrente × elevação de temperatura. Norma, cobre, etch, ambiente, elevação e Tg vêm das opções. "
-    "Placa, plano e paralelos só contam na IPC-2152 com modificadores; camada interna não tem plating.":
+    "Placa, plano e paralelos só contam na IPC-2152 com modificadores; camada interna não tem plating. "
+    "Com paralelos, toda corrente é a de cada condutor.":
         "Current × temperature rise. Standard, copper, etch, ambient, rise and Tg come from the options. "
-        "Board, plane and parallel conductors only count in IPC-2152 with modifiers; inner layers have no plating.",
+        "Board, plane and parallel conductors only count in IPC-2152 with modifiers; inner layers have no plating. "
+        "With parallel conductors, every current is per conductor.",
     "Largura da base (layout)": "Base width (layout)",
     "a trilha mínima já leva essa corrente: use o mínimo do fabricante":
         "the minimum trace already carries this current: use the fab's minimum",
-    "Largura necessária (média da seção)": "Required width (cross-section average)",
+    "  média da seção (o que o Saturn mostra)": "  cross-section average (what Saturn shows)",
+    "⚠ placa grossa: o fator da tabela pode ser otimista (um modelo térmico dá até 20 % menos corrente)":
+        "⚠ thick board: the table factor may be optimistic (a thermal model gives up to 20 % less current)",
+    "⚠ o ganho do plano só vale com plano contínuo de uns 50 mm de lado ou mais":
+        "⚠ the plane gain only holds for a solid plane about 50 mm per side or larger",
+    "⚠ a curva externa da IPC-2221 é antiga: aqui ela dá bem mais corrente que a IPC-2152":
+        "⚠ the IPC-2221 external curve is dated: here it allows much more current than IPC-2152",
     "Seção total": "Total cross-section",
     "Com {i} A de carga: queda": "With {i} A load: drop",
     "  temperatura do condutor": "  conductor temperature",
     "Densidade de corrente": "Current density",
     "Profundidade de pele": "Skin depth",
-    "⚠ ambiente + elevação acima do Tg ({tg} °C)": "⚠ ambient + rise above Tg ({tg} °C)",
+    "⚠ o condutor passa do Tg do material ({tg} °C)": "⚠ the conductor goes above the material Tg ({tg} °C)",
     "{layer} · cobre {t} · etch {etch}": "{layer} · copper {t} · etch {etch}",
     "largura {w}": "width {w}",
     "largura ({unit})": "width ({unit})",
@@ -243,6 +253,17 @@ GLOSSARY = {
                "and lowers Zo."),
         ("Tpd", "Atraso de propagação por polegada (√(Lo·Co)). Serve para casar comprimentos e estimar o tempo de voo.",
          "Tpd", "Propagation delay per inch (√(Lo·Co)). Use it to match lengths and estimate flight time."),
+        ("De onde vêm as contas", "Microstrip: Hammerstad & Jensen. Stripline: Wheeler (1978); a assimétrica e a dual "
+                                  "interpolam entre a simétrica do plano mais próximo e a do outro plano muito longe. "
+                                  "Embutida: Er efetivo com cobertura, de Bahl & Stuchly. Medidas contra um "
+                                  "solucionador de campo, erram até 3 %. Não são as fórmulas da IPC-2141 que o Saturn "
+                                  "usa nas internas: elas erram até 39 % e podem dar impedância negativa.",
+         "Where the numbers come from", "Microstrip: Hammerstad & Jensen. Stripline: Wheeler (1978); asymmetric and dual "
+                                        "interpolate between the symmetric line of the nearest plane and the line with "
+                                        "the other plane far away. Embedded: Bahl & Stuchly's covered effective Er. "
+                                        "Measured against a field solver they are within 3 %. These are not the "
+                                        "IPC-2141 formulas Saturn uses for inner layers, which can be 39 % off and even "
+                                        "give a negative impedance."),
         ("Er efetivo", "A constante dielétrica que a onda “enxerga”: em microstrip parte do campo passa pelo ar, então "
                        "fica entre 1 e o Er do substrato; em stripline é o próprio Er.",
          "Effective Er", "The dielectric constant the wave actually sees: in microstrip part of the field is in "
@@ -306,8 +327,18 @@ GLOSSARY = {
          "DC resistance", "Resistance of the given length at the conductor temperature."),
         ("Potência e queda de tensão", "Perda I²R e a tensão que se perde no comprimento informado.",
          "Power and voltage drop", "I²R loss and the voltage lost along the given length."),
-        ("Com carga", "Queda e temperatura do condutor com a corrente de carga informada, não a máxima.",
-         "With load", "Drop and conductor temperature with the given load current, not the maximum one."),
+        ("Com carga", "Queda e temperatura do condutor com a corrente de carga informada, não a máxima. Com condutores "
+                      "em paralelo, a carga é a de cada um: a queda é a de um deles e a temperatura é a do conjunto.",
+         "With load", "Drop and conductor temperature with the given load current, not the maximum one. With parallel "
+                      "conductors the load is the current in each one: the drop is for one of them and the temperature "
+                      "is for the group."),
+        ("Onde desconfiar", "Os fatores de espessura da placa e de plano são os do Saturn, e a norma é paga: não os "
+                            "conferimos no texto dela. Num modelo térmico, placa de 125 mil ajuda bem menos que o fator "
+                            "1,3, e plano pequeno (25 mm ou menos) ajuda pouco. Deixe folga.",
+         "Where to be careful", "The board thickness and plane factors are Saturn's, and the standard is not free: we "
+                                "have not checked them against its text. In a thermal model, a 125 mil board helps much "
+                                "less than the 1.3 factor, and a small plane (25 mm or less) helps little. Leave "
+                                "margin."),
         ("Densidade de corrente", "Corrente por área de cobre; valores altos indicam trilha no limite.",
          "Current density", "Current per copper area; high values mean the trace is at its limit."),
         ("Profundidade de pele", "Espessura onde a corrente AC se concentra na frequência dada; se for menor que o "

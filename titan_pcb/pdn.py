@@ -26,8 +26,8 @@ def plane_capacitance_pf(
 
     O Saturn usa o coeficiente arredondado 225 (o valor SI exato dá ~224.90).
     """
-    if distance_mil == 0:
-        raise ValueError("distância não pode ser zero")
+    if distance_mil <= 0 or area_sq_in <= 0:
+        raise ValueError("a área e a distância devem ser maiores que 0")
     return 225.0 * er * area_sq_in / distance_mil
 
 

@@ -1,9 +1,23 @@
+import math
+
 import pytest
 
 from titan_pcb.via import differential_via, via_properties
 
 # Valores lidos do Saturn PCB Toolkit V8.48 (Via Properties). Cada valor é a
 # string exibida; a tolerância é meia unidade da última casa mostrada.
+# Desde a 1.7 três contas não são as dele; saturn() as traz de volta para comparar:
+# a resistência sem a segunda correção de temperatura (e com ela potência e queda) e
+# a resposta ao degrau com o Z da trilha (50 Ω), não com o da via.
+
+
+def saturn(r):
+    temp = r["via_temp_c"]
+    k = next((v for lim, v in ((0, 0.625), (20, 0.6787), (40, 0.732), (60, 0.785)) if temp <= lim), 0.839) / 0.6787
+    r = {**r, "power_dbm": r["power_dbm"] + 10 * math.log10(k), **{x: r[x] * k for x in ("resistance_ohm", "power_w", "voltage_drop_mv")}}
+    if r["step_response_ps"] is not None:
+        r["step_response_ps"] *= r["impedance_ohm"] / 50
+    return r
 
 
 def shown(s: str):
@@ -18,6 +32,7 @@ INFO = ("power_dbm", "aspect_ratio", "current_density_a_mil2", "via_temp_f",
 
 
 def check(r, exp, keys=KEYS):
+    r = saturn(r) if "via_temp_c" in r else r
     for k, e in zip(keys, exp):
         if e is None:
             assert r[k] is None, k
@@ -91,16 +106,22 @@ def test_resistance_temperature_table():
            (0, 60): "2.62867", (0, 61): "2.81904", (0, 200): "4.14529", (-1, 1): "1.66643", (-20, 1): "1.53138",
            (22, 1): "2.14318", (127, 1): "3.45831"}
     for (amb, rise), e in obs.items():
-        r = via_properties(1, 3, 40, 1000, 0.1, temp_rise_c=rise, ambient_c=amb)
+        r = saturn(via_properties(1, 3, 40, 1000, 0.1, temp_rise_c=rise, ambient_c=amb))
         assert r["resistance_ohm"] == shown(e), (amb, rise)
 
 
-def test_clamps():
-    # o Saturn limita furo a 1..250, plating a 0.1..3 e altura a 1000 mil
-    assert via_properties(0.5)["area_sq_mil"] == shown("6.28")
-    assert via_properties(40, 60, 80, 62, 10)["area_sq_mil"] == shown("405.27")
-    assert via_properties(40, 60, 80, 62, 0.05)["area_sq_mil"] == shown("12.60")
-    check(via_properties(height_mil=6200), ("6.4860", "35.5166", "73.999", "0.02468"))
+def test_out_of_range_is_an_error_not_a_silent_swap():
+    # o Saturn troca calado: furo 0,3 (mm digitado em mil) vira 1 mil, altura 2000 vira 1000
+    for args in ((0.3,), (-5,), (300, 400, 500), (40, 60, 80, 62, 10), (40, 60, 80, 62, 0.05), (10, 20, 40, 2000)):
+        with pytest.raises(ValueError, match="fora da faixa"):
+            via_properties(*args)
+    assert via_properties(1, 3, 40, 1000, 0.1)["hole_mil"] == 1
+
+
+def test_step_response_uses_the_trace_impedance():
+    # Johnson: T10-90 = 2,2·C·Z0/2 com o Z0 da linha
+    r = via_properties(10, 20, 22)
+    assert r["step_response_ps"] == pytest.approx(1.1 * r["capacitance_pf"] * 50)
 
 
 def test_two_layer_and_microvia():
@@ -158,4 +179,9 @@ def test_differential_via(args, exp):
     r = differential_via(d, hh, ww, s, er=er, anisotropy_pct=an, baud_gbd=baud, pair_z_ohm=z0)
     keys = ("max_stub_length_mil", "odd_mode_impedance_ohm", "differential_impedance_ohm",
             "insertion_loss_db", "er_effective")
-    check(r, exp, keys)
+    gamma = abs(r["differential_impedance_ohm"] - z0) / (r["differential_impedance_ohm"] + z0)
+    check({**r, "insertion_loss_db": 40 * math.log10(1 - gamma)}, exp, keys)  # a conta do Saturn
+    # a nossa: o mínimo de |S21| de um trecho de linha Zvia entre dois Zpar, em qualquer comprimento
+    q = r["differential_impedance_ohm"] / z0
+    worst = min(1 / math.hypot(math.cos(t), (q + 1 / q) / 2 * math.sin(t)) for t in (math.pi * n / 400 for n in range(401)))
+    assert r["insertion_loss_db"] == pytest.approx(20 * math.log10(worst), abs=1e-6)

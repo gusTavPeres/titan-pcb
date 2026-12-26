@@ -37,11 +37,15 @@ def _etch_top(w, t, etch):
 
 
 # --------------------------------------------------------------------- fusão
+def _fuse_copper(v, o) -> float:
+    return oz_to_mil(o.base_copper_oz) if v.get("layer") == "interna" else o.total_copper_mil
+
+
 def _fusing(v, o, rows):
     fig = Figure(W, 270)
     metric = o.units == "metric"
     L = lambda mil: _len(mil, metric)  # noqa: E731
-    w, t, k = v["w"], o.total_copper_mil, v["k"]
+    w, t, k = v["w"], _fuse_copper(v, o), v["k"]
     # corte da trilha (com etch) sobre o dielétrico
     sec = Section(fig, (14, 56, 170, 80), max(w * 1.6, t * 8), max(t * 3.5, w * 0.35))
     base_y = sec.hm * 0.7
@@ -91,7 +95,7 @@ def _spacing(v, o, rows):
     ylab = sec.y(top) - max(t * sec.s, 4) - 6
     fig.text(sec.x(m + cw / 2), ylab, f"{volts:g} V", ACCENT, 11, "middle", True)
     fig.text(sec.x(m + 1.5 * cw + s), ylab, "0 V", INK, 11, "middle", True)
-    fig.text(14, 18, dev, INK, 12, "start", True)
+    fig.text(14, 18, tr(dev), INK, 11, "start", True)
     fig.text(14, 34, tr("faixa {range}", range=spacing.range_for_voltage(volts)), MUTED, 11)
     fig.note(tr("IPC-2221C · trilhas de {w} para referência de tamanho", w=L(cw)))
     # tabela em degraus; acima de 500 V cresce em reta
@@ -112,46 +116,42 @@ def _spacing(v, o, rows):
 # ------------------------------------------------------------------- térmico
 def _thermal(v, o, rows):
     fig = Figure(W, 270)
-    ta = o.ambient_temp_c
-    chains = [(tr("Dispositivo"), tr("junção"), v["rth"], v["p"], ACCENT),
-              (tr("Dissipador"), tr("dissipador"), v["rhs"], v["ph"], SERIES[2])]
-    temps = [ta + r * p for _, _, r, p, _ in chains]
-    # circuito térmico: nó quente —Rth— ambiente, com o calor P fluindo
-    for i, ((title, node, r, p, color), tt) in enumerate(zip(chains, temps)):
-        y = 70 + i * 100
-        fig.text(14, y - 36, title, INK, 12, "start", True)
-        fig.rect(14, y - 18, 70, 36, color, None)
-        fig.text(49, y - 3, node, AIR, 10, "middle", True)
-        fig.text(49, y + 11, f"{tt:.4g} °C", AIR, 11, "middle", True)
-        zig = [(84, y), (104, y)] + [(110 + 6 * j, y + (-7 if j % 2 == 0 else 7)) for j in range(7)] + [(152, y), (176, y)]
-        fig.line(zig, INK, 1.5)
-        fig.text(130, y - 12, f"{r:g} °C/W", INK, 10, "middle")
-        fig.rect(176, y - 18, 70, 36, GRID, MUTED)
-        fig.text(211, y - 3, tr("ambiente"), INK, 10, "middle")
-        fig.text(211, y + 11, f"{ta:g} °C", INK, 11, "middle", True)
-        fig.arrow(100, y + 26, 160, y + 26, color, 1.5)
-        fig.text(130, y + 40, f"P = {p:g} W", color, 10, "middle")
+    ta, p = o.ambient_temp_c, v["p"]
+    chain = [(tr("junção"), v["rth"], ACCENT), (tr("cápsula"), v["rcs"], SERIES[0]), (tr("dissipador"), v["rhs"], SERIES[2])]
+    temps = [ta + p * sum(r for _, r, _ in chain[i:]) for i in range(3)]
+    # o calor desce da junção até o ambiente pelas três resistências em série
+    fig.text(14, 22, f"P = {p:g} W", INK, 12, "start", True)
+    for i, ((node, r, color), tt) in enumerate(zip(chain, temps)):
+        y = 36 + i * 58
+        fig.rect(14, y, 104, 30, color, None)
+        fig.text(66, y + 12, node, AIR, 10, "middle", True)
+        fig.text(66, y + 25, f"{tt:.4g} °C", AIR, 11, "middle", True)
+        fig.arrow(66, y + 32, 66, y + 56, color, 1.5)
+        fig.text(76, y + 48, f"{r:g} °C/W", INK, 10)
+    fig.rect(14, 210, 104, 30, GRID, MUTED)
+    fig.text(66, 222, tr("ambiente"), INK, 10, "middle")
+    fig.text(66, 235, f"{ta:g} °C", INK, 11, "middle", True)
     # termômetro: barras do ambiente até cada temperatura, com 125 °C de referência
     lo, hi = min(0.0, ta, *temps), max(125.0, ta, *temps)
     ticks = nice_ticks(lo, hi)
     lo, hi = min(lo, ticks[0]), max(hi, ticks[-1])
     by, bh = 48, 180
     py = lambda c: by + bh - (c - lo) / ((hi - lo) or 1) * bh  # noqa: E731
-    ax = 300
+    ax = 230
     for c in ticks:
         fig.line([(ax, py(c)), (428, py(c))], GRID, 1)
         fig.text(ax - 4, py(c) + 3.5, fmt_tick(c), MUTED, 10, "end")
     fig.line([(ax, by), (ax, by + bh)], MUTED, 1)
     fig.text(ax - 30, by - 18, tr("temperatura (°C)"), INK, 11)
-    for i, ((_, node, _, _, color), tt) in enumerate(zip(chains, temps)):
-        x = 312 + i * 50
+    for i, ((node, _, color), tt) in enumerate(zip(chain, temps)):
+        x = 246 + i * 62
         fig.rect(x, min(py(ta), py(tt)), 34, max(abs(py(tt) - py(ta)), 1.5), color, None)
         fig.text(x + 17, min(py(ta), py(tt)) - 4, f"{tt:.4g}", color, 10, "middle", True)
         fig.text(x + 17, by + bh + 14, node, INK, 10, "middle")
     fig.line([(ax, py(ta)), (428, py(ta))], INK, 1.2)
     fig.line([(ax, py(125)), (428, py(125))], ACCENT, 1, (5, 4))
     fig.text(428, py(125) - 3, "125 °C", ACCENT, 9, "end")
-    fig.note(tr("T = ambiente + Rth × P (cada seção por si) · tracejado: Tj máx. comum"))
+    fig.note(tr("T = ambiente + P × (soma das Rth até ele) · tracejado: Tj máx. comum"))
     return fig
 
 

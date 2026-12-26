@@ -22,6 +22,8 @@ def fusing_current(
     I = A[circular mils] * sqrt( log10(1 + (Tm-Ta)/(234+Ta)) / (33*s) ) * mult
     """
     w_eff = effective_width_mil(width_mil, copper_thickness_mil, etch_factor)
+    if copper_thickness_mil <= 0 or w_eff <= 0:
+        raise ValueError("a trilha some no etch: largura pequena demais para esse cobre")
     area_sq_mil = copper_thickness_mil * w_eff
     area_cmil = area_sq_mil * 4.0 / PI
     factor = math.log10(1.0 + (melting_temp_c - ambient_c) / (234.0 + ambient_c))

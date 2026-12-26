@@ -5,11 +5,12 @@ Calculadoras de PCB **open source** para Windows, Linux e Android: impedância
 (IPC-2152 / IPC-2221), vias, padstack, espaçamento IPC-2221, fusão, PDN,
 indutor planar e mais.
 
-As fórmulas vêm de normas e artigos públicos (IPC-2141, IPC-2152, IPC-2221C,
-IPC-2251, IPC-2316, IPC-7351, Hammerstad & Jensen, Kirschning & Jansen,
-Wadell, Onderdonk, Mohan et al., Simonovich) e os resultados foram conferidos,
-número a número, contra o Saturn PCB Toolkit V8.48 (freeware da Saturn PCB
-Design, Inc.). Projeto independente: não contém código nem binários do Saturn.
+As fórmulas vêm de normas e artigos públicos (IPC-2152, IPC-2221C, IPC-2251,
+IPC-2316, IPC-7351, Hammerstad & Jensen, Kirschning & Jansen, Wheeler, Cohn,
+Onderdonk, Mohan et al., Simonovich). Os resultados foram conferidos, número a
+número, contra o Saturn PCB Toolkit V8.48 (freeware da Saturn PCB Design, Inc.),
+e **onde o Saturn erra, o Titan não copia**: [veja a lista](#onde-o-titan-discorda-do-saturn).
+Projeto independente: não contém código nem binários do Saturn.
 
 ## Instalar
 
@@ -66,12 +67,12 @@ Trocar mil ↔ mm converte os valores já digitados.
 | Via | C, L, Zo, ressonância, T10-90, resistência, corrente, resistência térmica, N vias |
 | Vias diferenciais / stub | Zdiff da via e comprimento máximo de stub pela taxa |
 | Banda / compr. máx. | IPC-2251 e domínio da frequência, por tempo de subida ou frequência |
-| Fusão | corrente de fusão (Onderdonk) |
-| Espaçamento | IPC-2221C, inclusive acima de 500 V |
+| Fusão | corrente de fusão (Onderdonk), trilha externa ou interna |
+| Espaçamento | IPC-2221C, com o nome de cada classe (interna, externa, máscara, verniz, altitude), inclusive acima de 500 V |
 | Indutor planar | Mohan (quadrado, hexagonal, octogonal, circular) |
 | PDN | impedância alvo, capacitância e reatância entre planos |
 | Cristal / PPM | capacitores de carga, PPM ↔ Hz |
-| Térmico | junção do dispositivo e do dissipador |
+| Térmico | junção, cápsula e dissipador, com as três resistências térmicas em série |
 | Reatância, comprimento de onda, resistor embutido | — |
 | Lei de Ohm, associações / atenuadores | V/I/R, LED, série/paralelo com tensão, π e T com Zin ≠ Zout |
 | Conversões | distância, temperatura, dB/dBm/volts, retangular ↔ polar, graus ↔ rad |
@@ -79,8 +80,32 @@ Trocar mil ↔ mm converte os valores já digitados.
 | Padstack (5 páginas) | pad passante (metalizado ou não, furos padrão), land BGA (IPC-7351), condutor(es) entre pads TH/BGA, canto a canto |
 | Tabelas mecânicas | brocas e parafusos |
 
-Onde o Saturn tem bug (resultado que depende da ordem dos cliques, unidade
-misturada), o comportamento escolhido está comentado no código.
+## Onde o Titan discorda do Saturn
+
+Até a 1.6 o Titan reproduzia o Saturn também nos erros. Uma revisão independente
+refez as contas com um solucionador de campo 2D e um modelo térmico próprios; desde
+a 1.7, estes resultados são diferentes de propósito:
+
+| O quê | Saturn (e Titan até a 1.6) | Titan 1.7 |
+|---|---|---|
+| Stripline (IPC-2141) | até −148 %: com trilha larga, impedância negativa | Wheeler, 0,4 % |
+| Stripline assimétrica e dual | −31 % a +38 % (opções "IPC-2141" e "Wadell") | −0,8 % a +1,3 % |
+| Microstrip embutida | até −39 % | −2,7 % a +0,8 % |
+| Par diferencial pela borda | −39 % a +34 % (placa de 1,6 mm e 2 camadas: 136 Ω onde são 101) | até 5 % (embutido: 8 %) |
+| Resistência da trilha e da via | temperatura corrigida duas vezes: +16 % a 42 °C, +24 % a 85 °C | uma vez |
+| Condutores em paralelo com carga | temperatura com a corrente de um só: 28 °C onde são ~170 | corrente de cada um, somadas |
+| Resposta ao degrau da via | usa o Z da própria via | Z da trilha (50 Ω), como em Johnson |
+| Perda nas vias diferenciais | 40·log(1−\|Γ\|), até 28 vezes a real | pior caso exato do descasamento |
+| Broca para pino quadrado | diagonal + 2 mil: com o plating, o pino não entra | diagonal + 0,15 mm + plating |
+| Furo, plating ou altura fora da faixa | troca o número calado | avisa |
+
+As medidas estão em `tests/test_field_solver.py`, e os valores lidos do Saturn
+continuam nos testes, com o fator exato que separa um do outro.
+
+**Onde desconfiar:** os fatores de espessura da placa e de plano da IPC-2152 são os do
+Saturn (a norma é paga e não foi conferida); num modelo térmico, placa acima de 80 mil
+e plano pequeno ajudam menos do que eles dizem. A tela avisa. O par broadside ainda usa
+a fórmula do Saturn, que erra de −17 % a +9 %.
 
 ## Crosstalk
 
@@ -124,7 +149,7 @@ titan_pcb/figures*.py uma figura por página (drawing.py: primitivas, SVG e grá
 titan_pcb/i18n*.py    idioma: tr("texto em português") + catálogos em inglês e explicações
 titan_pcb/gui.py      interface Tkinter (pip)
 titan_pcb_app/        interface Toga: o mesmo app no Windows, Linux e Android
-tests/                valores de referência lidos do Saturn V8.48
+tests/                valores lidos do Saturn V8.48, de um solucionador de campo e de simulação
 ```
 
 Um algoritmo existe num lugar só (`titan_pcb/`). As duas interfaces e todos os

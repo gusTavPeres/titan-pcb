@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.7.0 (não publicada)
+
+Revisão independente de todas as contas. **Se você usou a 1.6 ou anterior para alta
+tensão, para impedância de camada interna ou de par diferencial, ou para condutores em
+paralelo, refaça a conta.**
+
+- **Espaçamento:** a classe dizia só "B1 - Bare PCB", e era a de camada interna. Em
+  trilha externa a 325 V saía 0,25 mm; são 2,5 mm. Agora cada classe tem o nome por
+  extenso, e o padrão é a externa sem revestimento (B2).
+- **"1,000" e "1.000"** viravam 1. Números assim, terminados em zero e com três casas,
+  são recusados com a explicação ("escreva 1000 ou 1").
+- **Condutores em paralelo:** toda corrente é a de cada condutor, e a temperatura sai da
+  soma. Antes 4 trilhas de 5 A mostravam 28 °C.
+- **Stripline, stripline assimétrica, dual, microstrip embutida e pares diferenciais** com
+  fórmulas novas, medidas contra um solucionador de campo. As opções "IPC-2141" e
+  "Wadell" da assimétrica saíram.
+- **Resistência** de trilha e via sem a segunda correção de temperatura do Saturn.
+- **Térmico** soma junção-cápsula, interface e dissipador. Antes mostrava a junção mais
+  fria que o dissipador.
+- **Fusão** em camada interna, sem o plating.
+- **"Resolver largura"** nas IPC-2221 e 2152 sem modificadores dá a largura do layout, não
+  só a média da seção.
+- Avisos: Tg com a corrente de carga, placa grossa, plano pequeno, curva externa antiga da
+  IPC-2221, geometria fora da faixa das fórmulas.
+- Vias: T10-90 com o Z da trilha; perda por descasamento exata; valor fora da faixa vira erro.
+- Broca para pino quadrado com espaço para o plating; retangular → polar no quadrante certo;
+  parafusos 2-56, 2-64, 5-40 e M20 com erro de digitação; materiais sem Tg não quebram mais
+  as páginas; entradas negativas ou impossíveis avisam.
+
 ## 1.6.0 (2026-12-19)
 
 - Interface em português ou inglês: seletor nas Opções, começa pelo idioma do

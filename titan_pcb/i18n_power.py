@@ -6,8 +6,10 @@ EN = {
     "Fusão": "Fusing",
     "Tempo (s)": "Time (s)",
     "Multiplicador": "Multiplier",
-    "Onderdonk. Cobre, etch e ambiente vêm das opções.":
-        "Onderdonk. Copper, etch and ambient come from the options.",
+    "Onderdonk. Cobre, etch e ambiente vêm das opções; camada interna não tem plating.":
+        "Onderdonk. Copper, etch and ambient come from the options; inner layers have no plating.",
+    "a trilha some no etch: largura pequena demais para esse cobre":
+        "etching removes the whole trace: too narrow for that copper",
     "Área da seção": "Cross-section area",
     "Área (circular mils)": "Area (circular mils)",
     "Corrente de fusão": "Fusing current",
@@ -21,7 +23,15 @@ EN = {
     # ---------------------------------------------------------- espaçamento
     "Espaçamento": "Conductor spacing",
     "Tensão (V, pico ou DC)": "Voltage (V, peak or DC)",
-    "Classe": "Class",
+    "Onde estão os condutores": "Where the conductors are",
+    "B1: condutor em camada INTERNA": "B1: conductor on an INNER layer",
+    "B2: externa, sem revestimento, até 3050 m": "B2: outer, uncoated, up to 3050 m",
+    "B3: externa, sem revestimento, acima de 3050 m": "B3: outer, uncoated, above 3050 m",
+    "B4: externa, com máscara de solda": "B4: outer, under solder mask",
+    "B5: externa, com verniz (conformal coating)": "B5: outer, conformally coated",
+    "A6: terminais de componente, com verniz": "A6: component leads, conformally coated",
+    "A7: terminais de componente, sem verniz, até 3050 m": "A7: component leads, uncoated, up to 3050 m",
+    "A8: terminais de componente, sem verniz, acima de 3050 m": "A8: component leads, uncoated, above 3050 m",
     "IPC-2221C. Acima de 500 V soma o valor por volt da norma.":
         "IPC-2221C. Above 500 V the standard's per-volt value is added.",
     "Faixa IPC-2221": "IPC-2221 range",
@@ -32,22 +42,26 @@ EN = {
     "espaçamento mín. ({unit})": "min. spacing ({unit})",
     # -------------------------------------------------------------- térmico
     "Térmico": "Thermal",
-    "Rth do dispositivo (°C/W)": "Device Rth (°C/W)",
-    "Potência no dispositivo (W)": "Device power (W)",
-    "Rth do dissipador (°C/W)": "Heat sink Rth (°C/W)",
-    "Potência no dissipador (W)": "Heat sink power (W)",
-    "Temperatura ambiente vem das opções.": "Ambient temperature comes from the options.",
-    "Temperatura de junção (dispositivo)": "Junction temperature (device)",
+    "Rth junção → cápsula (°C/W)": "Junction → case Rth (°C/W)",
+    "Rth da interface: pasta ou isolador (°C/W)": "Interface Rth: paste or pad (°C/W)",
+    "Rth dissipador → ambiente (°C/W)": "Heat sink → ambient Rth (°C/W)",
+    "Potência dissipada (W)": "Dissipated power (W)",
+    "Sem dissipador: 0 nos dois primeiros e, no terceiro, o Rth junção → ambiente do datasheet. "
+    "A temperatura ambiente vem das opções.":
+        "No heat sink: 0 in the first two and the datasheet's junction → ambient Rth in the third. "
+        "Ambient temperature comes from the options.",
+    "resistência térmica e potência não podem ser negativas": "thermal resistance and power cannot be negative",
+    "Temperatura de junção": "Junction temperature",
+    "Temperatura da cápsula": "Case temperature",
+    "cápsula": "case",
     "Temperatura no dissipador": "Heat sink temperature",
     "Ambiente (opções)": "Ambient (options)",
-    "Dispositivo": "Device",
     "junção": "junction",
-    "Dissipador": "Heat sink",
     "dissipador": "heat sink",
     "ambiente": "ambient",
     "temperatura (°C)": "temperature (°C)",
-    "T = ambiente + Rth × P (cada seção por si) · tracejado: Tj máx. comum":
-        "T = ambient + Rth × P (each section on its own) · dashed: typical max Tj",
+    "T = ambiente + P × (soma das Rth até ele) · tracejado: Tj máx. comum":
+        "T = ambient + P × (sum of Rth down to it) · dashed: typical max Tj",
     # ------------------------------------------------------------- fios AWG
     "Fios AWG": "AWG wire",
     "Bitola": "Gauge",
@@ -77,7 +91,12 @@ EN = {
         "Er, temperature rise, ambient and current standard come from the options.",
     "Razão de aspecto": "Aspect ratio",
     "  ⚠ acima do limite": "  ⚠ over the limit",
-    "Resposta ao degrau (T10-90)": "Step response (T10-90)",
+    "Resposta ao degrau (T10-90, trilha de 50 Ω)": "Step response (T10-90, 50 Ω trace)",
+    "fora da faixa: furo de 1 a 250 mil (0,025 a 6,35 mm), plating de 0,1 a 3 mil "
+    "(2,5 a 76 µm), altura até 1000 mil (25,4 mm)":
+        "out of range: hole 1 to 250 mil (0.025 to 6.35 mm), plating 0.1 to 3 mil "
+        "(2.5 to 76 µm), height up to 1000 mil (25.4 mm)",
+    "a impedância do par deve ser maior que 0": "the pair impedance must be greater than 0",
     "Seção do cobre": "Copper cross-section",
     "Temperatura da via": "Via temperature",
     "Resistência térmica": "Thermal resistance",
@@ -103,7 +122,7 @@ EN = {
         "Simonovich, Method of Modeling Differential Vias. Use the drill diameter, not the finished hole.",
     "Dk médio / Er efetivo": "Average Dk / effective Er",
     "Zdiff": "Zdiff",
-    "Perda de inserção vs par": "Insertion loss vs pair",
+    "Perda por descasamento (pior caso)": "Mismatch loss (worst case)",
     "Comprimento máx. do stub": "Max stub length",
     "vista de cima · broca {d}": "top view · drill {d}",
     "vista lateral (fora de escala)": "side view (not to scale)",
@@ -136,29 +155,29 @@ GLOSSARY = {
                            "(pico ou DC).",
          "IPC-2221 range", "Voltage range of the IPC-2221 spacing table that contains the entered voltage "
                            "(peak or DC)."),
-        ("Espaçamento mínimo", "Distância mínima entre condutores para essa tensão na classe escolhida (B = placa "
-                               "nua, A = placa montada; a classe separa camada interna ou externa, revestimento e "
-                               "altitude). Acima de 500 V soma um valor por volt. É o mínimo da norma: deixe folga "
+        ("Espaçamento mínimo", "Distância mínima entre condutores para essa tensão na classe escolhida. A classe "
+                               "muda tudo: a 325 V (pico de 230 V AC) a B1, interna, pede 0,25 mm, e a B2, externa "
+                               "sem revestimento, 2,5 mm. Na dúvida, use a B2. Acima de 500 V soma um valor por volt. É o mínimo da norma: deixe folga "
                                "e confira também as normas de segurança do produto.",
-         "Minimum spacing", "Minimum conductor spacing for that voltage in the chosen class (B = bare board, "
-                            "A = assembly; the class covers internal or external layer, coating and altitude). "
+         "Minimum spacing", "Minimum conductor spacing for that voltage in the chosen class. The class "
+                            "changes everything: at 325 V (230 V AC peak) B1, inner, asks for 0.25 mm and B2, outer "
+                            "uncoated, 2.5 mm. When in doubt use B2. "
                             "Above 500 V a per-volt value is added. It is the standard's minimum: leave margin and "
                             "also check the product's safety standards."),
     ],
     "Térmico": [
-        ("Temperatura de junção", "Tj = Ta + Rth × P: a temperatura do chip com a potência dissipada e a "
-                                  "resistência térmica até o ambiente (do datasheet, somando as etapas se houver "
-                                  "mais de uma). Compare com o Tj máximo do datasheet, em geral 125–150 °C.",
-         "Junction temperature", "Tj = Ta + Rth × P: the die temperature from the dissipated power and the "
-                                 "thermal resistance to ambient (from the datasheet, adding up the stages if "
-                                 "there is more than one). Compare it with the datasheet's max Tj, usually "
-                                 "125–150 °C."),
-        ("Temperatura no dissipador", "A mesma conta para o dissipador: Ta + Rth do dissipador × potência que "
-                                      "passa por ele, calculada à parte do dispositivo.",
-         "Heat sink temperature", "The same calculation for the heat sink: Ta + heat sink Rth × the power "
-                                  "flowing through it, computed separately from the device."),
-        ("Ambiente", "Temperatura ambiente das opções, ponto de partida das duas contas.",
-         "Ambient", "Ambient temperature from the options, the starting point of both calculations."),
+        ("Temperatura de junção", "Tj = Ta + P × (Rth junção-cápsula + interface + dissipador): o mesmo calor passa "
+                                  "pelas três, uma depois da outra. Compare com o Tj máximo do datasheet, em geral "
+                                  "125–150 °C, e deixe folga.",
+         "Junction temperature", "Tj = Ta + P × (junction-case Rth + interface + heat sink): the same heat flows "
+                                 "through all three, one after the other. Compare it with the datasheet's max Tj, "
+                                 "usually 125–150 °C, and leave margin."),
+        ("Cápsula e dissipador", "A mesma conta parando em cada ponto: é o que se mede com termopar para conferir a "
+                                 "montagem.",
+         "Case and heat sink", "The same calculation stopping at each point: it is what you measure with a "
+                               "thermocouple to check the assembly."),
+        ("Ambiente", "Temperatura ambiente das opções. Dentro de uma caixa fechada, use a do ar lá dentro.",
+         "Ambient", "Ambient temperature from the options. Inside a closed box, use the air temperature in there."),
     ],
     "Fios AWG": [
         ("Diâmetro e resistência", "Diâmetro do fio sólido de cobre e resistência por 1000 ft da bitola, pela "
@@ -194,10 +213,10 @@ GLOSSARY = {
                                        "the multilayer via, which passes through planes; no L is computed for a "
                                        "microvia."),
         ("Impedância, ressonância e degrau", "Z = √(L/C), ressonância = 1/(2π√(LC)) e a degradação da borda "
-                                             "T10-90 = 2,2·C·Z/2. Mostram até que frequência a via ainda é "
+                                             "T10-90 = 2,2·C·Z/2, com o Z da trilha (50 Ω). Mostram até que frequência a via ainda é "
                                              "desprezível no caminho do sinal.",
          "Impedance, resonance and step response", "Z = √(L/C), resonance = 1/(2π√(LC)) and the edge "
-                                                   "degradation T10-90 = 2.2·C·Z/2. They show up to what "
+                                                   "degradation T10-90 = 2.2·C·Z/2, with the trace Z (50 Ω). They show up to what "
                                                    "frequency the via is still negligible in the signal path."),
         ("Resistência DC", "Resistência do barril (seção π·(d+t)·t ao longo da altura da via) na temperatura da "
                            "via.",
@@ -231,10 +250,12 @@ GLOSSARY = {
          "Zodd / Zdiff", "Odd-mode and differential impedance (Zdiff = 2·Zodd) of the two vias inside the plane "
                          "opening, by Simonovich's model. Tune the spacing and antipad to bring Zdiff close to the "
                          "pair Z so the via does not reflect."),
-        ("Perda de inserção vs par", "Perda por descasamento entre o Zdiff da via e o Z do par, somando as "
-                                     "reflexões na entrada e na saída. 0 dB quando estão casados.",
-         "Insertion loss vs pair", "Mismatch loss between the via Zdiff and the pair Z, adding the reflections "
-                                   "at the entry and at the exit. 0 dB when they are matched."),
+        ("Perda por descasamento (pior caso)", "O que as reflexões na entrada e na saída da via tiram do sinal na "
+                                                "frequência em que mais atrapalham (via com 1/4 de onda). 0 dB quando "
+                                                "o Zdiff da via é igual ao Z do par.",
+         "Mismatch loss (worst case)", "What the reflections at the via's entry and exit take from the signal at the "
+                                       "frequency where they hurt most (via a quarter wave long). 0 dB when the via "
+                                       "Zdiff equals the pair Z."),
         ("Comprimento máx. do stub", "Maior stub (o trecho do barril abaixo da camada de saída) que mantém a "
                                      "ressonância de quarto de onda dele em cerca de 3,5× a taxa de símbolos: "
                                      "840/(GBaud·√Er efetivo) mil. Passou disso, faça backdrill ou troque a "

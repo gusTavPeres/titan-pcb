@@ -4,6 +4,8 @@ Valores lidos do Saturn PCB Toolkit V8.48 (imperial, opções padrão); a
 tolerância é meia unidade da última casa exibida pelo Saturn.
 """
 
+import math
+
 import pytest
 
 from titan_pcb import bandwidth, conversion, ohms_law, padstack, ppm_xtal, thermal
@@ -115,15 +117,16 @@ def test_conductors_bga():
 
 
 @pytest.mark.parametrize("a, b, diag, dmin, dmax", [
-    (100, 100, "141.42", 143, 152), (10, 10, "14.14", 16, 25), (20, 30, "36.06", 38, 47),
-    (25, 25, "35.36", 37, 46), (40, 40, "56.57", 59, 68), (50, 50, "70.71", 73, 82),
-    (62.5, 62.5, "88.39", 90, 99), (100, 50, "111.80", 114, 123), (31.4, 31.4, "44.41", 46, 55),
-    (7, 7, "9.90", 12, 21), (33.3, 12.1, "35.43", 37, 46), (200, 10, "200.25", 202, 211),
+    (100, 100, "141.42", 150, 155), (10, 10, "14.14", 23, 28), (20, 30, "36.06", 45, 50),
+    (25, 25, "35.36", 44, 49), (40, 40, "56.57", 65, 71), (50, 50, "70.71", 79, 85),
+    (62.5, 62.5, "88.39", 97, 102), (100, 50, "111.80", 120, 126), (31.4, 31.4, "44.41", 53, 58),
+    (7, 7, "9.90", 18, 24), (33.3, 12.1, "35.43", 44, 49), (200, 10, "200.25", 209, 214),
 ])
 def test_corner_to_corner(a, b, diag, dmin, dmax):
     r = padstack.corner_to_corner(a, b)
     assert near(r["diagonal"], diag)
     assert (r["min_drill"], r["max_drill"]) == (dmin, dmax)
+    assert r["min_drill"] - 2 >= math.hypot(a, b) + 0.15 / 0.0254 - 0.1  # com 1 mil de plating por parede, o pino entra
 
 
 # --- Thermal ----------------------------------------------------------------
@@ -190,8 +193,8 @@ def test_db_gain_section(dbm, g, att, vin, out, ratio, vout):
 
 
 def test_polar_rectangular_and_angles():
-    for (re_, im), (m, a) in {(3, 4): ("5.0000", "53.1301"), (-1, 1): ("1.4142", "-45.0000"),
-                              (0, -2): ("2.0000", "-90.0001"), (1.5, -2.25): ("2.7042", "-56.3100"),
+    for (re_, im), (m, a) in {(3, 4): ("5.0000", "53.1301"), (-1, 1): ("1.4142", "135.0000"), (-50, 0): ("50.0000", "180.0000"),
+                              (0, -2): ("2.0000", "-90.0000"), (1.5, -2.25): ("2.7042", "-56.3099"),
                               (50, 0): ("50.0000", "0.0000")}.items():
         mag, ang = conversion.rectangular_to_polar(re_, im)
         assert near(mag, m) and near(ang, a), (re_, im)

@@ -65,16 +65,10 @@ def volts_out(volts_in: float, gain_db: float) -> float:
 
 
 def rectangular_to_polar(real: float, imag: float, degrees: bool = True) -> tuple[float, float]:
-    """Igual ao Saturn: ângulo = atan(imag/real), sem correção de quadrante
-    (-1 + j1 dá -45°, não 135°); com real = 0 dá ±90° (arctan(±inf))."""
+    """Módulo e ângulo de -180° a 180° (o Saturn erra o quadrante com parte real negativa)."""
     mag = math.hypot(real, imag)
-    if real:
-        ang = math.atan(imag / real)
-    else:
-        ang = math.copysign(math.pi / 2.0, imag) if imag else 0.0
-    if degrees:
-        ang = ang * 180.0 / PI
-    return mag, ang
+    ang = math.atan2(imag, real)
+    return mag, math.degrees(ang) if degrees else ang
 
 
 def polar_to_rectangular(mag: float, angle: float, degrees: bool = True) -> tuple[float, float]:

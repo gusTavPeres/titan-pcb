@@ -94,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("spacing", help="Minimum Conductor Spacing IPC-2221C")
     p.add_argument("--voltage", type=float, default=501.0, help="tensão (V)")
-    p.add_argument("--device", default="B1 - Bare PCB")
+    p.add_argument("--device", default="B2", help="classe: B1 interna; B2 externa sem revestimento; B4 com máscara de solda...")
 
     sub.add_parser("gui", help="Abre a interface gráfica")
 

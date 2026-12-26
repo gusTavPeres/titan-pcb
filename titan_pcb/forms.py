@@ -72,8 +72,21 @@ def show_default(d) -> str:
     return str(int(d)) if isinstance(d, float) and d.is_integer() else str(d)
 
 
+_AMBIGUOUS = re.compile(r"([+-]?[1-9]\d{0,2})[.,](\d\d0)")
+
+
+def number(s: str) -> float:
+    """Número digitado, com vírgula ou ponto decimal. "1,000" e "1.500" são recusados:
+    podem ser mil e mil e quinhentos, e 1000 V lidos como 1 V dão espaçamento de menos."""
+    s = s.strip()
+    if m := _AMBIGUOUS.fullmatch(s):
+        raise ValueError(tr("“{x}” é ambíguo: escreva {a} ou {b}", x=s, a=m[1] + m[2],
+                            b=f"{float(s.replace(',', '.')):g}"))
+    return float(s.replace(",", "."))
+
+
 def _num_list(s: str) -> list[float]:
-    vals = [float(t.replace(",", ".")) for t in s.split(";") if t.strip()]
+    vals = [number(t) for t in s.split(";") if t.strip()]
     if not vals:
         raise ValueError(tr("informe ao menos um valor"))
     return vals
@@ -93,7 +106,6 @@ def _er_eff(v, o):
 
 
 _LINE_TYPES = Data(["Microstrip", "Microstrip Embed", "Stripline", "Stripline Asym", "Dual Stripline", "Coplanar Wave"])
-_ASYM_FORMULAS = {"Default": "default", "IPC-2141": "ipc2141", "Wadell": "wadell"}
 
 
 def _impedance(v, o):
@@ -106,7 +118,7 @@ def _impedance(v, o):
     elif t == "Stripline":
         r = ci.stripline_impedance(w, h, er, base)
     elif t == "Stripline Asym":
-        r = ci.asymmetric_stripline_impedance(w, h, x, er, base, formula=_ASYM_FORMULAS[v["formula"]])
+        r = ci.asymmetric_stripline_impedance(w, h, x, er, base)
     elif t == "Dual Stripline":
         r = ci.dual_stripline_impedance(w, h, x, er, base)
     else:
@@ -145,10 +157,10 @@ def _diff_pair(v, o):
         (tr("Faixa alvo"), tr("{lo} a {hi} Ω", lo=f"{win['minus_ohm']:.3f}", hi=f"{win['plus_ohm']:.3f}")),
         ("Zodd", f"{r['zodd_ohm']:.3f} Ω"),
         ("Zo / Zeven", f"{_opt(r['zo_ohm'], '.3f', 'Ω')} / {_opt(r['zeven_ohm'], '.3f', 'Ω')}"),
-        ("W/H, S/H", f"{r['w_h']:.3f}, {r['s_h']:.3f}" + (tr("  ⚠ fora de 0,1–3") if r["warning"] else "")),
+        ("W/H, S/H", f"{r['w_h']:.3f}, {r['s_h']:.3f}" + (tr("  ⚠ fora da faixa das fórmulas") if r["warning"] else "")),
     ]
     if r["kb"] is None:
-        return rows + [("", tr("Broadside: o Saturn não calcula Zo/NEXT para este tipo."))]
+        return rows + [("", tr("Broadside: fórmula do Saturn, que erra de −17 a +9 %. Sem Zo nem NEXT."))]
     return rows + [
         ("", ""),
         (tr("Kb (terminado)"), f"{r['kb']:.4f}  ({r['kb_db']:.3f} dB)"),
@@ -166,8 +178,10 @@ def _ohms_or_matched(text: str, label: str) -> float | None:
         return None
     if t in ("aberto", "open", "inf"):
         return 1e12
+    if _AMBIGUOUS.fullmatch(t):
+        return number(t)  # explica a ambiguidade
     try:
-        return float(t.replace(",", "."))
+        return number(t)
     except ValueError:
         raise ValueError(tr("valor inválido em “{label}” (use Z0, aberto ou ohms)", label=tr(label))) from None
 
@@ -225,7 +239,7 @@ def _bandwidth(v, o):
         fd = bandwidth.frequency_domain_hz(v["f"] * 1e6, lambda_factor=lam)
         return [
             (tr("λ no ar"), length(fd["lambda_air_m"])),
-            (tr("Comprimento máx. ({frac} λ)", frac=v["lam"]), length(fd["max_length_m"])),
+            (tr("Comprimento máx. ({frac} λ no ar)", frac=v["lam"]), length(fd["max_length_m"])),
             ("", tr("IPC-2251 só vale com tempo de subida.")),
         ]
     rise = v["tr"] * 1e-9
@@ -238,13 +252,17 @@ def _bandwidth(v, o):
         (tr("IPC-2251: distância de subida"), length(ipc["rise_distance_m"])),
         (tr("IPC-2251: comprimento máx."), length(ipc["max_length_m"])),
         (tr("Frequência: λ no ar"), length(fd["lambda_air_m"])),
-        (tr("Frequência: comprimento máx."), length(fd["max_length_m"])),
+        (tr("Frequência: comprimento máx. (λ no ar)"), length(fd["max_length_m"])),
     ]
+
+
+def fusing_copper(v, o) -> float:
+    return oz_to_mil(o.base_copper_oz) if v["layer"] == "interna" else o.total_copper_mil
 
 
 def _fusing(v, o):
     r = fusing.fusing_current(
-        v["w"], v["t"], copper_thickness_mil=o.total_copper_mil, ambient_c=o.ambient_temp_c,
+        v["w"], v["t"], copper_thickness_mil=fusing_copper(v, o), ambient_c=o.ambient_temp_c,
         multiplier=v["k"], etch_factor=o.etch_factor,
     )
     return [
@@ -294,10 +312,14 @@ def _xtal(v, o):
 
 
 def _thermal(v, o):
-    tj = thermal.junction_temperature(v["rth"], v["p"], o.ambient_temp_c)
-    ths = thermal.heat_sink_temperature(v["rhs"], v["ph"], o.ambient_temp_c)
+    if min(v["rth"], v["rcs"], v["rhs"], v["p"]) < 0:
+        raise ValueError("resistência térmica e potência não podem ser negativas")
+    # o calor passa pelas três em série: cada ponto soma as que faltam até o ambiente
+    tj, tc, ths = (thermal.junction_temperature(r, v["p"], o.ambient_temp_c)
+                   for r in (v["rth"] + v["rcs"] + v["rhs"], v["rcs"] + v["rhs"], v["rhs"]))
     return [
-        (tr("Temperatura de junção (dispositivo)"), f"{tj:.3f} °C"),
+        (tr("Temperatura de junção"), f"{tj:.3f} °C"),
+        (tr("Temperatura da cápsula"), f"{tc:.3f} °C"),
         (tr("Temperatura no dissipador"), f"{ths:.3f} °C"),
         (tr("Ambiente (opções)"), f"{o.ambient_temp_c:.1f} °C"),
     ]
@@ -470,7 +492,7 @@ def _via(v, o):
         (tr("Indutância"), _opt(r["inductance_nh"], ".4f", "nH")),
         (tr("Impedância"), _opt(r["impedance_ohm"], ".3f", "Ω")),
         (tr("Ressonância"), _opt(r["resonant_freq_mhz"], ".3f", "MHz")),
-        (tr("Resposta ao degrau (T10-90)"), _opt(r["step_response_ps"], ".4f", "ps")),
+        (tr("Resposta ao degrau (T10-90, trilha de 50 Ω)"), _opt(r["step_response_ps"], ".4f", "ps")),
         (tr("Resistência DC"), f"{r['resistance_ohm']:.5f} Ω"),
         ("", ""),
         (tr("Corrente p/ +{rise} °C", rise=f"{o.temp_rise_c:g}"), f"{r['current_a']:.4f} A"),
@@ -481,6 +503,8 @@ def _via(v, o):
         (tr("Resistência térmica"), f"{r['thermal_resistance_c_w']:.1f} °C/W"),
         (tr("  com {n} vias em paralelo", n=v["n"]), f"{r['thermal_resistance_per_via_c_w']:.1f} °C/W"),
     ]
+    if o.ipc_version == "2152_mod" and v["h"] >= 80:
+        rows.append(("", tr("⚠ placa grossa: o fator da tabela pode ser otimista (um modelo térmico dá até 20 % menos corrente)")))
     return rows
 
 
@@ -491,7 +515,7 @@ def _diff_via(v, o):
         (tr("Dk médio / Er efetivo"), f"{r['dk_avg']:.3f} / {r['er_effective']:.3f}"),
         ("Zodd", f"{r['odd_mode_impedance_ohm']:.3f} Ω"),
         ("Zdiff", f"{r['differential_impedance_ohm']:.3f} Ω"),
-        (tr("Perda de inserção vs par"), f"{r['insertion_loss_db']:.4f} dB"),
+        (tr("Perda por descasamento (pior caso)"), f"{r['insertion_loss_db']:.4f} dB"),
         (tr("Comprimento máx. do stub"), mil(r["max_stub_length_mil"])),
     ]
 
@@ -516,8 +540,9 @@ def _conductor_props(v, o):
         if r["limited"]:
             rows.append(("", tr("a trilha mínima já leva essa corrente: use o mínimo do fabricante")))
     elif v["solve"] == "largura":
-        r = conductor_properties.conductor_width(v["i"], v["l"], **common)
-        rows = [(tr("Largura necessária (média da seção)"), mil(r["width_mil"]))]
+        r = conductor_properties.conductor_width(v["i"], v["l"], etch_factor=o.etch_factor, **common)
+        rows = [(tr("Largura da base (layout)"), mil(r["base_width_mil"])),
+                (tr("  média da seção (o que o Saturn mostra)"), mil(r["width_mil"]))]
     else:
         r = conductor_properties.conductor_properties(
             v["w"], v["l"], etch_factor=o.etch_factor, load_current_a=v["iload"],
@@ -539,8 +564,14 @@ def _conductor_props(v, o):
         ]
     if math.isfinite(r["skin_depth_mil"]):
         rows.append((tr("Profundidade de pele"), f"{r['skin_depth_mil']:.5f} mil  ({r['skin_depth_pct']:.2f} %)"))
+    if method == "ipc2152_mod" and v["pcb"] >= 80:
+        rows.append(("", tr("⚠ placa grossa: o fator da tabela pode ser otimista (um modelo térmico dá até 20 % menos corrente)")))
+    if method == "ipc2152_mod" and _PLANES[v["plane"]]:
+        rows.append(("", tr("⚠ o ganho do plano só vale com plano contínuo de uns 50 mm de lado ou mais")))
+    if method == "ipc2221" and v["layer"] == "externa" and r["area_sq_mil"] > 100:
+        rows.append(("", tr("⚠ a curva externa da IPC-2221 é antiga: aqui ela dá bem mais corrente que a IPC-2152")))
     if r["tg_exceeded"]:
-        rows.append(("", tr("⚠ ambiente + elevação acima do Tg ({tg} °C)", tg=f"{o.substrate_tg:g}")))
+        rows.append(("", tr("⚠ o condutor passa do Tg do material ({tg} °C)", tg=f"{o.substrate_tg:g}")))
     return rows
 
 
@@ -554,8 +585,7 @@ TABS = [
      _er_eff, "Hammerstad & Jensen com espessura de cobre e dispersão de Kirschning & Jansen."),
     ("Impedância", [("tipo", "Tipo", "Microstrip", _LINE_TYPES), ("w", "Largura W (mil)", 17.0),
                     ("h", "Altura H / H1 (mil)", 10.0), ("x", "H2 / C / gap G (mil)", 8.0),
-                    ("f", "Frequência (MHz, só microstrip)", 500.0),
-                    ("formula", "Fórmula (Stripline Asym)", "Default", Data(_ASYM_FORMULAS))],
+                    ("f", "Frequência (MHz, só microstrip)", 500.0)],
      _impedance, "Microstrip: W, H, f (cobre base + plating). Embed: H1 = dielétrico total, H2 = altura do "
      "condutor. Stripline: H = condutor a cada plano. Asym: H1/H2 = condutor a cada plano. Dual: H e C. "
      "Coplanar: H e gap G (sem cobre). Internas usam só o cobre base."),
@@ -567,12 +597,12 @@ TABS = [
                          ("alvo", "Zdiff alvo (Ω, só Custom)", 100.0),
                          ("tol", "Tolerância ± (%)", "12.5", Data(show_default(x) for x in differential.TOLERANCES_PCT))],
      _diff_pair, "Int Sym e broadside: H = plano a plano (broadside: S = separação vertical). Int Asym: H1 abaixo, "
-     "H2 acima. Embed: H1 = altura do condutor, H2 = dielétrico total. Fórmulas válidas em 0,1 < W/H, S/H < 3."),
+     "H2 acima. Embed: H1 = altura do condutor, H2 = dielétrico total."),
     ("Crosstalk (NEXT / FEXT)", [("tipo", "Geometria", "microstrip", Data(["microstrip", "stripline"])),
                                  ("w", "Largura W (mil)", 6.0), ("s", "Espaçamento S, borda a borda (mil)", 6.0),
                                  ("h", "H: dielétrico (microstrip) ou plano a plano (stripline), mil", 5.0),
                                  ("l", "Comprimento acoplado (mil)", 2000.0),
-                                 ("tr", "Tempo de subida da agressora (ns)", 0.5),
+                                 ("tr", "Tempo de subida da agressora (ns, 0–100 %)", 0.5),
                                  ("v", "Amplitude do sinal na agressora (V)", 3.3),
                                  ("rs", "Driver (Ω, Z0 = casado)", "Z0"),
                                  ("rl", "Receptor (Ω, Z0 = casado, ou aberto)", "Z0"),
@@ -597,13 +627,15 @@ TABS = [
                                   ("plane", "Plano de cobre", "não", list(_PLANES)),
                                   ("dist", "Distância ao plano (mil)", 10.0),
                                   ("n", "Condutores em paralelo", 1), ("f", "Frequência (MHz, 0 = DC)", 1.0),
-                                  ("iload", "Corrente de carga (A)", 5.0)],
+                                  ("iload", "Corrente de carga (A, em cada condutor)", 5.0)],
      _conductor_props, "Corrente × elevação de temperatura. Norma, cobre, etch, ambiente, elevação e Tg vêm das "
-     "opções. Placa, plano e paralelos só contam na IPC-2152 com modificadores; camada interna não tem plating."),
-    ("Fusão", [("w", "Largura (mil)", 10.0), ("t", "Tempo (s)", 1.0), ("k", "Multiplicador", 1.0)],
-     _fusing, "Onderdonk. Cobre, etch e ambiente vêm das opções."),
+     "opções. Placa, plano e paralelos só contam na IPC-2152 com modificadores; camada interna não tem plating. "
+     "Com paralelos, toda corrente é a de cada condutor."),
+    ("Fusão", [("layer", "Camada", "externa", ["externa", "interna"]), ("w", "Largura (mil)", 10.0), ("t", "Tempo (s)", 1.0), ("k", "Multiplicador", 1.0)],
+     _fusing, "Onderdonk. Cobre, etch e ambiente vêm das opções; camada interna não tem plating."),
     ("Espaçamento", [("v", "Tensão (V, pico ou DC)", 50.0),
-                     ("dev", "Classe", spacing.DEVICE_TYPES[0], Data(spacing.DEVICE_TYPES))],
+                     ("dev", "Onde estão os condutores", spacing.CLASS_MEANING["B2 - Bare PCB"],
+                      list(spacing.CLASS_MEANING.values()))],
      _spacing, "IPC-2221C. Acima de 500 V soma o valor por volt da norma."),
     ("Indutor planar", [("n", "Espiras", 5), ("w", "Largura do condutor (mil)", 10.0),
                         ("s", "Espaçamento (mil)", 10.0), ("d", "Diâmetro externo (mil)", 350.0),
@@ -618,9 +650,11 @@ TABS = [
                        ("fc", "Frequência central (Hz)", 50000000.0), ("ppm", "Tolerância (ppm)", 25.0),
                        ("fm", "Frequência medida (Hz)", 50001250.0)],
      _xtal, ""),
-    ("Térmico", [("rth", "Rth do dispositivo (°C/W)", 3.0), ("p", "Potência no dispositivo (W)", 5.0),
-                 ("rhs", "Rth do dissipador (°C/W)", 25.0), ("ph", "Potência no dissipador (W)", 5.0)],
-     _thermal, "Temperatura ambiente vem das opções."),
+    ("Térmico", [("rth", "Rth junção → cápsula (°C/W)", 3.0),
+                 ("rcs", "Rth da interface: pasta ou isolador (°C/W)", 0.5),
+                 ("rhs", "Rth dissipador → ambiente (°C/W)", 15.0), ("p", "Potência dissipada (W)", 5.0)],
+     _thermal, "Sem dissipador: 0 nos dois primeiros e, no terceiro, o Rth junção → ambiente do datasheet. "
+     "A temperatura ambiente vem das opções."),
     ("Reatância", [("f", "Frequência", 1.0), ("fu", "Unidade", "MHz", _FREQ),
                    ("c", "Capacitância", 1.0), ("cu", "Unidade", "uF", Data(["uF", "nF", "pF"])),
                    ("l", "Indutância", 1.0), ("lu", "Unidade", "mH", Data(["mH", "uH", "nH"]))], _reactance, ""),
@@ -643,7 +677,7 @@ TABS = [
                     ("att", "Atenuador (dB)", 10.0), ("vin", "Tensão de entrada (V)", 1.0),
                     ("re", "Real", 50.0), ("im", "Imaginário", 0.0),
                     ("mag", "Módulo", 50.0), ("ang", "Ângulo (°)", 0.0), ("deg", "Ângulo a converter", 1.0)],
-     _conversion, "Retangular → polar usa atan(Im/Re) sem ajuste de quadrante, como o Saturn."),
+     _conversion, ""),
     ("Fios AWG", [("awg", "Bitola", "4/0", Data(mechanical.AWG_LIST)), ("a", "Carga (A)", 5.0),
                   ("l", "Comprimento (ft)", 10.0)], _wire, ""),
     ("Via", [("ls", "Tipo de via", "multicamada", list(_VIA_SETS)),
@@ -664,12 +698,12 @@ TABS = [
     ("Padstack: land BGA", [("ball", "Esfera nominal (mm)", "0.75", Data(f"{b:.2f}" for b in padstack.BGA_BALLS_MM))],
      _bga_land, "IPC-7351."),
     ("Padstack: condutor entre pads TH", [("n", "Condutores", "1", Data(["1", "2"])),
-                                          ("d", "Distância entre pads (mil)", 100.0),
+                                          ("d", "Passo entre pads, centro a centro (mil)", 100.0),
                                           ("w", "Largura do condutor (mil)", 12.0), ("s", "Espaçamento (mil)", 12.0),
                                           ("hole", "Furo (mil)", 32.0), ("ar", "Anel mínimo (mil)", 7.0)],
      _between_th, ""),
     ("Padstack: condutor entre pads BGA", [("n", "Condutores", "1", Data(["1", "2"])),
-                                           ("d", "Distância entre pads (mil)", 40.0),
+                                           ("d", "Passo entre pads, centro a centro (mil)", 40.0),
                                            ("land", "Diâmetro do land (mil)", 13.0), ("s", "Espaçamento (mil)", 6.0)],
      _between_bga, ""),
     ("Padstack: canto a canto", [("a", "Lado a (mil)", 100.0), ("b", "Lado b (mil)", 100.0)],
@@ -686,7 +720,7 @@ OPTION_FIELDS = [
     ("etch", "Fator de etch", "2:1", ["2:1", "1:1", "nenhum"]),
     ("material", "Substrato", MATERIALS[0]["name"], Data(m["name"] for m in MATERIALS)),
     ("er", "Er", 4.6),
-    ("tg", "Tg (°C)", 130.0),
+    ("tg", "Tg (°C, vazio = não tem)", 130.0),
     ("ambient", "Ambiente (°C)", 22.0),
     ("rise", "Elevação de temperatura (°C)", 20.0),
     ("ipc", "Norma de corrente", "IPC-2152 c/ modificadores", list(IPC_VERSIONS)),
@@ -737,6 +771,8 @@ def parse_values(fields, texts: dict[str, str]) -> dict:
     for key, label, default, *choices in fields:
         s = texts[key].strip()
         kind = str if choices or isinstance(default, str) else type(default)
+        if kind is not str and _AMBIGUOUS.fullmatch(s):
+            number(s)  # explica a ambiguidade
         try:
             out[key] = s if kind is str else kind(s.replace(",", "."))
         except ValueError:
@@ -747,6 +783,8 @@ def parse_values(fields, texts: dict[str, str]) -> dict:
 
 
 def make_options(texts: dict[str, str]) -> StackupOptions:
+    if not texts["tg"].strip():
+        texts = {**texts, "tg": "1e9"}  # PTFE e ar: sem transição vítrea, nunca avisa
     try:
         v = parse_values(OPTION_FIELDS, texts)
     except ValueError as e:
@@ -768,7 +806,7 @@ def make_options(texts: dict[str, str]) -> StackupOptions:
 def material_values(name: str) -> dict[str, str]:
     """Er e Tg do substrato, para preencher as opções ao escolher o material."""
     m = next((m for m in MATERIALS if m["name"] == name), None)
-    return {"er": show_default(m["er"]), "tg": show_default(m["tg"])} if m else {}
+    return {"er": show_default(m["er"]), "tg": "" if m["tg"] is None else show_default(m["tg"])} if m else {}
 
 
 _COLUMNS = {

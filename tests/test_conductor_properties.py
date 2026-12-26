@@ -3,6 +3,10 @@
 Tolerância = meia unidade da última casa exibida pelo Saturn (seção: 0.0051,
 porque o Saturn arredonda empates x.xx5 ora para cima, ora para baixo). Temperatura com
 carga é exibida em °F com 1 casa.
+
+Desde a 1.7 a resistência NÃO é a do Saturn: ele corrige o cobre pela temperatura
+duas vezes. Os valores dele continuam aqui como prova: `_twice(T)` é o fator a
+mais, e o nosso resultado vezes ele tem de dar o que o Saturn mostra.
 """
 
 import math
@@ -17,15 +21,60 @@ def _f(c):
     return c * 1.8 + 32
 
 
+def _twice(temp_c):
+    """O que o Saturn multiplica a mais na resistência: uma tabela em degraus de 20 °C."""
+    steps = ((-40, 0.519), (-20, 0.572), (0, 0.625), (20, 0.6787), (40, 0.732), (60, 0.785))
+    return next((v for lim, v in steps if temp_c <= lim), 0.839) / 0.6787
+
+
+def _db(k):
+    return 10 * math.log10(k)
+
+
+def test_resistance_is_copper():
+    # 1,724e-8 ohm·m e 0,393 %/°C: 1 m de 1 mm² tem 17,24 mohm a 20 °C e 21,6 a 85 °C
+    a, length = 1 / 0.0254**2, 1000 / 0.0254
+    for temp, ohms in ((20, 0.01724), (85, 0.021644), (-20, 0.01453)):
+        r = cp(1000, length, base_copper_oz=a / 1000 / 1.4, plating_oz=0, etch_factor="none", ambient_c=temp - 1, temp_rise_c=1)
+        assert r["area_sq_mil"] == pytest.approx(a, rel=1e-6)
+        assert r["resistance_ohm"] == pytest.approx(ohms, rel=1e-3)
+
+
+@pytest.mark.parametrize("kw", [{}, {"parallel_count": 4}, {"parallel_count": 2, "plane": "1oz"},
+                                {"parallel_count": 16, "plane": "2oz", "plane_distance_mil": 5.0, "temp_rise_c": 45}])
+def test_load_equal_to_rating_gives_the_rated_rise(kw):
+    """Carregar cada condutor com a corrente indicada tem de dar a elevação pedida (no Saturn: 156 °C em vez de 42)."""
+    amps = cp(method="ipc2152_mod", **kw)["current_a"]
+    r = cp(method="ipc2152_mod", load_current_a=amps, **kw)
+    assert r["loaded_temp_c"] == pytest.approx(22 + kw.get("temp_rise_c", 20))
+    assert r["loaded_voltage_drop_v"] == pytest.approx(r["voltage_drop_v"])
+    assert r["current_density_a_per_sq_mil"] * r["area_sq_mil"] / kw.get("parallel_count", 1) == pytest.approx(amps)
+
+
+def test_tg_warning_sees_the_load():
+    assert not cp(ambient_c=100, load_current_a=1)["tg_exceeded"]
+    assert cp(ambient_c=100, load_current_a=5)["tg_exceeded"]  # 217 °C com a carga
+    with pytest.raises(ValueError):
+        cp(load_current_a=-5)
+
+
+def test_base_width_carries_the_current():
+    for etch in ("2:1", "1:1", "none"):
+        for method in ("ipc2152", "ipc2221"):
+            w = conductor_width(1.0, method=method, etch_factor=etch)["base_width_mil"]
+            assert cp(w, method=method, etch_factor=etch)["current_a"] == pytest.approx(1.0)
+
+
 def test_defaults_ipc2152_without_modifiers():
     r = cp()  # 50 mil, 1000 mil, 0.5 oz + 1 oz, externa, dT 20, amb 22, 5 A
     assert r["area_sq_mil"] == pytest.approx(102.79, abs=0.0051)
     assert r["current_a"] == pytest.approx(2.5784, abs=5e-5)
-    assert r["resistance_ohm"] == pytest.approx(0.00830, abs=5e-6)
-    assert r["power_w"] == pytest.approx(0.05516, abs=5e-6)
-    assert r["power_dbm"] == pytest.approx(17.4160, abs=5e-5)
-    assert r["voltage_drop_v"] == pytest.approx(0.0214, abs=5e-5)
-    assert r["loaded_voltage_drop_v"] == pytest.approx(0.0415, abs=5e-5)
+    k = _twice(42)
+    assert r["resistance_ohm"] * k == pytest.approx(0.00830, abs=5e-6)
+    assert r["power_w"] * k == pytest.approx(0.05516, abs=5e-6)
+    assert r["power_dbm"] + _db(k) == pytest.approx(17.4160, abs=5e-5)
+    assert r["voltage_drop_v"] * k == pytest.approx(0.0214, abs=5e-5)
+    assert r["loaded_voltage_drop_v"] * k == pytest.approx(0.0415, abs=5e-5)
     assert _f(r["loaded_temp_c"]) == pytest.approx(233.8, abs=0.05)
     assert _f(r["conductor_temp_c"]) == pytest.approx(107.6, abs=0.05)
     assert r["current_density_a_per_sq_mil"] == pytest.approx(0.0251, abs=5e-5)
@@ -48,7 +97,7 @@ def test_width_sweep_ipc2152(w, area, amps, ohms, loaded_f):
     r = cp(w)
     assert r["area_sq_mil"] == pytest.approx(area, abs=0.0051)
     assert r["current_a"] == pytest.approx(amps, abs=5e-5)
-    assert r["resistance_ohm"] == pytest.approx(ohms, abs=5e-6)
+    assert r["resistance_ohm"] * _twice(42) == pytest.approx(ohms, abs=5e-6)
     assert _f(r["loaded_temp_c"]) == pytest.approx(loaded_f, abs=0.05)
 
 
@@ -67,7 +116,7 @@ def test_width_sweep_ipc2152(w, area, amps, ohms, loaded_f):
 def test_temperatures_ipc2152(rise, amb, amps, ohms, loaded_f):
     r = cp(temp_rise_c=rise, ambient_c=amb)
     assert r["current_a"] == pytest.approx(amps, abs=5e-5)
-    assert r["resistance_ohm"] == pytest.approx(ohms, abs=5e-6)
+    assert r["resistance_ohm"] * _twice(amb + rise) == pytest.approx(ohms, abs=5e-6)
     assert _f(r["loaded_temp_c"]) == pytest.approx(loaded_f, abs=0.05)
 
 
@@ -77,16 +126,17 @@ def test_temperatures_ipc2152(rise, amb, amps, ohms, loaded_f):
      (20, 22, 8.29682), (1, -40, 4.27424), (1, -61, 3.46151), (1, -81, 3.06467)],
 )
 def test_resistance_steps(rise, amb, ohms):
-    assert cp(length_mil=1e6, temp_rise_c=rise, ambient_c=amb)["resistance_ohm"] == pytest.approx(ohms, abs=5e-6)
+    assert cp(length_mil=1e6, temp_rise_c=rise, ambient_c=amb)["resistance_ohm"] * _twice(amb + rise) == pytest.approx(ohms, abs=5e-6)
 
 
 def test_internal_layer_has_no_plating():
     r = cp(internal=True)
     assert r["area_sq_mil"] == pytest.approx(34.75, abs=0.0051)
     assert r["current_a"] == pytest.approx(1.1746, abs=5e-5)
-    assert r["resistance_ohm"] == pytest.approx(0.02454, abs=5e-6)
-    assert r["power_dbm"] == pytest.approx(15.2967, abs=5e-5)
-    assert r["loaded_voltage_drop_v"] == pytest.approx(0.1227, abs=5e-5)
+    k = _twice(42)
+    assert r["resistance_ohm"] * k == pytest.approx(0.02454, abs=5e-6)
+    assert r["power_dbm"] + _db(k) == pytest.approx(15.2967, abs=5e-5)
+    assert r["loaded_voltage_drop_v"] * k == pytest.approx(0.1227, abs=5e-5)
 
 
 @pytest.mark.parametrize(
@@ -112,9 +162,10 @@ def test_ipc2221(w, internal, rise, amps, loaded_f):
 def test_defaults_ipc2152_with_modifiers():
     r = cp(method="ipc2152_mod")
     assert r["current_a"] == pytest.approx(3.7232, abs=5e-5)
-    assert r["power_w"] == pytest.approx(0.11501, abs=5e-6)
-    assert r["power_dbm"] == pytest.approx(20.6075, abs=5e-5)
-    assert r["voltage_drop_v"] == pytest.approx(0.0309, abs=5e-5)
+    k = _twice(42)
+    assert r["power_w"] * k == pytest.approx(0.11501, abs=5e-6)
+    assert r["power_dbm"] + _db(k) == pytest.approx(20.6075, abs=5e-5)
+    assert r["voltage_drop_v"] * k == pytest.approx(0.0309, abs=5e-5)
     assert _f(r["loaded_temp_c"]) == pytest.approx(142.0, abs=0.05)
     assert r["current_density_a_per_sq_mil"] == pytest.approx(0.0362, abs=5e-5)
     assert cp(method="ipc2152_mod", plane="1oz")["current_a"] == pytest.approx(5.7710, abs=5e-5)
@@ -125,8 +176,8 @@ def test_defaults_ipc2152_with_modifiers():
     p = cp(method="ipc2152_mod", plane="1oz", parallel_count=16)
     assert p["area_sq_mil"] == pytest.approx(1644.72, abs=0.0051)
     assert p["current_a"] == pytest.approx(1.8010, abs=5e-5)
-    assert p["resistance_ohm"] == pytest.approx(0.00830, abs=5e-6)  # por condutor
-    assert p["power_dbm"] == pytest.approx(14.2995, abs=5e-5)
+    assert p["resistance_ohm"] * k == pytest.approx(0.00830, abs=5e-6)  # por condutor
+    assert p["power_dbm"] + _db(k) == pytest.approx(14.2995, abs=5e-5)
 
 
 # w, L, dT, amb, interna, base, plating, PCB, plano, dist, N, material, carga,
@@ -157,12 +208,16 @@ def test_ipc2152_with_modifiers_cases(case):
     r = cp(w, L, method="ipc2152_mod", internal=internal, base_copper_oz=base, plating_oz=plating,
            temp_rise_c=rise, ambient_c=amb, load_current_a=load, pcb_thickness_mil=pcb, plane=plane,
            plane_distance_mil=dist, parallel_count=n, material=mat)
+    k = _twice(amb + rise)
     assert r["current_a"] == pytest.approx(amps, abs=5e-5)
     assert r["area_sq_mil"] == pytest.approx(area, abs=0.0051)
-    assert r["resistance_ohm"] == pytest.approx(ohms, abs=5e-6)
-    assert r["power_w"] == pytest.approx(watts, abs=5e-6)
-    assert r["loaded_voltage_drop_v"] == pytest.approx(vload, abs=5e-5)
-    assert _f(r["loaded_temp_c"]) == pytest.approx(loaded_f, abs=0.05)
+    assert r["resistance_ohm"] * k == pytest.approx(ohms, abs=5e-6)
+    assert r["power_w"] * k == pytest.approx(watts, abs=5e-6)
+    assert r["loaded_voltage_drop_v"] * k == pytest.approx(vload, abs=5e-5)
+    if n == 1:  # com paralelos o Saturn conta a carga de um só: ver test_load_equal_to_rating...
+        assert _f(r["loaded_temp_c"]) == pytest.approx(loaded_f, abs=0.05)
+    else:
+        assert _f(r["loaded_temp_c"]) > loaded_f or load < 1
 
 
 @pytest.mark.parametrize(
@@ -184,8 +239,8 @@ def test_solve_for_width(method, internal, rise, amps, width, area, ohms, watts)
     r = conductor_width(amps, method=method, internal=internal, temp_rise_c=rise)
     assert r["width_mil"] == pytest.approx(width, abs=5e-5)
     assert r["area_sq_mil"] == pytest.approx(area, abs=0.0051)
-    assert r["resistance_ohm"] == pytest.approx(ohms, abs=5e-6)
-    assert r["power_w"] == pytest.approx(watts, abs=5e-6)
+    assert r["resistance_ohm"] * _twice(22 + rise) == pytest.approx(ohms, abs=5e-6)
+    assert r["power_w"] * _twice(22 + rise) == pytest.approx(watts, abs=5e-6)
 
 
 @pytest.mark.parametrize(
@@ -205,7 +260,7 @@ def test_etch_factor_and_limits():
     r = cp(method="ipc2221", etch_factor="1:1")
     assert r["area_sq_mil"] == pytest.approx(100.59, abs=0.0051)
     assert r["current_a"] == pytest.approx(5.0763, abs=5e-5)
-    assert r["resistance_ohm"] == pytest.approx(0.00848, abs=5e-6)
+    assert r["resistance_ohm"] * _twice(42) == pytest.approx(0.00848, abs=5e-6)
     assert math.isnan(cp(freq_mhz=0)["skin_depth_mil"])  # caixa DC
     assert cp(temp_rise_c=120)["tg_exceeded"]
     with pytest.raises(ValueError):

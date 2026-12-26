@@ -1,10 +1,15 @@
-"""Differential Pairs / XTALK e Crosstalk Calculator (Unsupported) do Saturn.
+"""Differential Pairs / XTALK e Crosstalk Calculator (Unsupported).
 
-Fórmulas lidas do executável do Saturn PCB Toolkit V8.48 e conferidas no
-oráculo (IPC-2141 + Wadell). Entradas em mils, Er, ns, volts.
+Entradas em mils, Er, ns, volts. Até a 1.6 o par usava as fórmulas da IPC-2141,
+como o Saturn; contra um solucionador de campo 2D elas erram de -39 a +34 % (o
+caso comum: placa de 1,6 mm com 2 camadas, Zdiff 34 % alto). Desde a 1.7:
+- Edge Ext: Kirschning & Jansen, -4 a -1 %; Int Sym: Cohn, até 1,5 %
+- Int Asym: interpola os modos entre o par simétrico do plano mais próximo e o
+  par sem o segundo plano, -5 a -1 %
+- Embed: os modos no ar com o Er efetivo coberto (Bahl & Stuchly), -8 a 0 %
+- Broadside: ainda a fórmula do Saturn, -17 a +9 %
 
-Par diferencial (6 tipos de "Differential Layer"):
-- Zodd = Zdiff/2, Zeven = Zo²/Zodd
+- Zdiff = 2·Zodd; Zeven sai dos modos
 - Kb  = (Ze - Zodd) / (Ze + Zodd + 2·Ze·Zodd/Zo)   (terminado)
 - Kb' = (Ze - Zodd) / (Ze + Zodd)                  (não terminado)
 - dB = 20·log10(Kb); NEXT = Kb·V·min(1, Lcoupled/Lsat)
@@ -17,7 +22,8 @@ import json
 from math import exp, log, log10, sqrt
 from pathlib import Path
 
-from .conductor_impedance import _asym_default
+from . import conductor_impedance as ci
+from .crosstalk import coupled_microstrip, coupled_stripline
 
 KINDS = (
     "edge_ext",  # Edge Cpld Ext: microstrip acoplada pela borda (H)
@@ -45,7 +51,7 @@ def differential_pair(
     risetime_ns: float = 1.0,
 ) -> dict:
     """Impedância diferencial + NEXT. Retorna dict com zo_ohm, zdiff_ohm,
-    zodd_ohm, zeven_ohm, w_h, s_h, warning (fora de 0.1<W/H<3 / 0.1<S/H<3),
+    zodd_ohm, zeven_ohm, w_h, s_h, warning (W/H ou S/H fora da faixa medida),
     er_effective, lsat_mil, kb, kb_db, next_v, kb_unterm, kb_unterm_db,
     next_unterm_v.
 
@@ -61,30 +67,35 @@ def differential_pair(
         raise ValueError("cobre e tensão devem ser >= 0; comprimento e tempo de subida > 0")
     w, s, h = w_mil, s_mil, h_mil
     t = base_mil + plating_mil if kind == "edge_ext" else base_mil
-    e = er
-    zo = None
+    zo = ze = None
+    e = ee = er  # Er efetivo dos modos ímpar e par
     if kind == "edge_ext":
-        r = h / w  # Hammerstad só para Lsat; Zo usa Er (caixa "usar Eeff" oculta)
-        e = (er + 1) / 2 + (er - 1) / 2 * (1 + 12 * r) ** -0.5
-        if r > 1:
-            e += 0.04 * (1 - w / h) ** 2
-        zo = 87 / sqrt(er + 1.41) * log(5.98 * h / (0.8 * w + t))
-        zdiff = 2 * zo * (1 - 0.48 * exp(-0.96 * s / h))
+        r = coupled_microstrip(w, s, h, t, er)
+        zd, ze, e, ee = r["z_odd"], r["z_even"], r["er_odd"], r["er_even"]
+        zo = ci.microstrip_impedance(w, h, er, 0.0, t)["zo_ohm"]
         hr = h
     elif kind == "edge_int_sym":
-        zo = 60 / sqrt(er) * log(4 * h / (2.1048653 * (0.8 * w + t)))
-        zdiff = 2 * zo * (1 - 0.374 * exp(-2.9 * s / h))
+        if t >= h:
+            raise ValueError("o cobre não cabe entre os planos")
+        r = coupled_stripline(w, s, h, t, er)
+        zd, ze = r["z_odd"], r["z_even"]
+        zo = ci.stripline_impedance(w, (h - t) / 2, er, t)["zo_ohm"]
         hr = h
     elif kind == "edge_int_asym":
         hr = h + h2_mil + t
-        zo = _asym_default(w, h, h2_mil, er, t)
-        zdiff = 2 * zo * (1 - 0.374 * exp(-2.9 * s / hr))
+        near, far = min(h, h2_mil), max(h, h2_mil)
+        r, one = coupled_stripline(w, s, 2 * near + t, t, er), coupled_microstrip(w, s, near, t, 1.0)
+        k = ci.far_plane_weight(near, far)
+        zd, ze = (1 / (sqrt(er) / one[m] + (1 / r[m] - sqrt(er) / one[m]) * k) for m in ("z_odd", "z_even"))
+        zo = ci.asymmetric_stripline_impedance(w, h, h2_mil, er, t)["zo_ohm"]
     elif kind == "edge_embed":
-        e = er * (1 - exp(-1.55 * h2_mil / h))
-        # ponytail: o Saturn soma o cobre em polegadas (T/1000) a 0.8·W em mils,
-        # então a espessura praticamente some; mantido para casar o original.
-        zo = 60 / sqrt(e) * log(5.98 * h / (0.8 * w + t / 1000))
-        zdiff = 2 * zo * (1 - 0.48 * exp(-0.96 * s / h2_mil))
+        r, air = coupled_microstrip(w, s, h, t, er), coupled_microstrip(w, s, h, t, 1.0)
+        cover = h2_mil - h
+        # o campo do modo ímpar fica mais junto da trilha: a cobertura o satura antes
+        e = ci.cover_er(r["er_odd"], er, min(h, sqrt(h * s)), cover)
+        ee = ci.cover_er(r["er_even"], er, h, cover)
+        zd, ze = air["z_odd"] / sqrt(e), air["z_even"] / sqrt(ee)
+        zo = ci.embedded_microstrip_impedance(w, h2_mil, h, er, t)["zo_ohm"]
         hr = h2_mil
     elif kind in ("broadside_shld", "broadside_nshld"):
         if 2 * t + s >= h:
@@ -92,27 +103,30 @@ def differential_pair(
         zdiff = 82.2 / sqrt(er) * log(5.98 * s / (0.8 * w + t))
         if kind == "broadside_shld":
             zdiff *= 1 - exp(-0.6 * (h - 2 * t - s) / 2)
+        if zdiff <= 0:
+            raise ValueError("fora da faixa da fórmula: a trilha é larga demais para essa separação")
+        zd = zdiff / 2
         hr = h
     else:
         raise ValueError(f"tipo inválido: {kind!r}")
 
     out = {
         "zo_ohm": zo,
-        "zdiff_ohm": zdiff,
-        "zodd_ohm": zdiff / 2,
+        "zdiff_ohm": 2 * zd,
+        "zodd_ohm": zd,
         "w_h": w / hr,
         "s_h": s / hr,
         "er_effective": e,
-        "lsat_mil": 11.8 / sqrt(e) * risetime_ns / 2 * 1000,
+        "lsat_mil": 11.8 / ((sqrt(e) + sqrt(ee)) / 2) * risetime_ns / 2 * 1000,
     }
-    out["warning"] = not (0.1 < out["w_h"] < 3 and 0.1 < out["s_h"] < 3)
+    top = 3 if kind.startswith("broadside") else 10  # K&J e Cohn: 0,1 a 10
+    out["warning"] = not (0.1 <= out["w_h"] <= top and 0.1 <= out["s_h"] <= top)
     out.update(dict.fromkeys(("zeven_ohm", "kb", "kb_db", "next_v", "kb_unterm", "kb_unterm_db", "next_unterm_v")))
     if zo is not None:
-        zd = zdiff / 2
-        ze = zo * zo / zd
         frac = min(1.0, coupled_mil / out["lsat_mil"])
-        kb = (ze - zd) / (ze + zd + 2 * ze * zd / zo)
-        kbu = (ze - zd) / (ze + zd)
+        # com S enorme os ajustes podem empatar os modos: acoplamento nulo, não negativo
+        kb = max((ze - zd) / (ze + zd + 2 * ze * zd / zo), 1e-9)
+        kbu = max((ze - zd) / (ze + zd), 1e-9)
         out.update(
             zeven_ohm=ze,
             kb=kb,

@@ -29,6 +29,19 @@ _PER_VOLT_MIL = {
 }
 
 
+# O que cada classe quer dizer (os nomes do Saturn, "Bare PCB" e "Assembly", não dizem)
+CLASS_MEANING = {
+    "B1 - Bare PCB": "B1: condutor em camada INTERNA",
+    "B2 - Bare PCB": "B2: externa, sem revestimento, até 3050 m",
+    "B3 - Bare PCB": "B3: externa, sem revestimento, acima de 3050 m",
+    "B4 - Bare PCB": "B4: externa, com máscara de solda",
+    "B5 - Bare PCB": "B5: externa, com verniz (conformal coating)",
+    "A6 - Assembly": "A6: terminais de componente, com verniz",
+    "A7 - Assembly": "A7: terminais de componente, sem verniz, até 3050 m",
+    "A8 - Assembly": "A8: terminais de componente, sem verniz, acima de 3050 m",
+}
+
+
 def range_for_voltage(voltage: float) -> str:
     """Faixa da tabela que cobre a tensão (pico, DC ou AC)."""
     if voltage < 0:
@@ -46,6 +59,8 @@ def spacing_mil(voltage_range: str, device_type: str, custom_voltage: float | No
     """
     if voltage_range not in _TABLE:
         raise ValueError(f"faixa de tensão inválida: {voltage_range!r}")
+    # vale o código da classe ("B2"), o nome do Saturn ou o de CLASS_MEANING
+    device_type = next((d for d in DEVICE_TYPES if d[:2] == device_type[:2]), device_type)
     if device_type not in _TABLE[voltage_range]:
         raise ValueError(f"tipo de dispositivo inválido: {device_type!r}")
     val = float(_TABLE[voltage_range][device_type])
