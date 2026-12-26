@@ -625,7 +625,7 @@ TABS = [
      "H2 acima. Embed: H1 = altura do condutor, H2 = dielétrico total."),
     ("Crosstalk (NEXT / FEXT)", [("tipo", "Geometria", "microstrip", Data(["microstrip", "stripline"])),
                                  ("w", "Largura W (mil)", 6.0), ("s", "Espaçamento S, borda a borda (mil)", 6.0),
-                                 ("h", "H: dielétrico (microstrip) ou plano a plano (stripline), mil", 5.0),
+                                 ("h", "H: dielétrico (stripline: entre planos), mil", 5.0),
                                  ("l", "Comprimento acoplado (mil)", 2000.0),
                                  ("tr", "Tempo de subida da agressora (ns, 0–100 %)", 0.5),
                                  ("v", "Amplitude do sinal na agressora (V)", 3.3),

@@ -158,8 +158,7 @@ EN = {
     # ----------------------------------------------------------- crosstalk
     "Geometria": "Geometry",
     "Espaçamento S, borda a borda (mil)": "Spacing S, edge to edge (mil)",
-    "H: dielétrico (microstrip) ou plano a plano (stripline), mil":
-        "H: dielectric (microstrip) or plane to plane (stripline), mil",
+    "H: dielétrico (stripline: entre planos), mil": "H: dielectric (stripline: plane to plane), mil",
     "Tempo de subida da agressora (ns, 0–100 %)": "Aggressor rise time (ns, 0–100 %)",
     "Amplitude do sinal na agressora (V)": "Aggressor signal amplitude (V)",
     "Driver (Ω, Z0 = casado)": "Driver (Ω, Z0 = matched)",

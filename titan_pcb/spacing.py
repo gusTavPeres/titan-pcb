@@ -31,14 +31,14 @@ _PER_VOLT_MIL = {
 
 # O que cada classe quer dizer (os nomes do Saturn, "Bare PCB" e "Assembly", não dizem)
 CLASS_MEANING = {
-    "B1 - Bare PCB": "B1: condutor em camada INTERNA",
-    "B2 - Bare PCB": "B2: externa, sem revestimento, até 3050 m",
-    "B3 - Bare PCB": "B3: externa, sem revestimento, acima de 3050 m",
-    "B4 - Bare PCB": "B4: externa, com máscara de solda",
-    "B5 - Bare PCB": "B5: externa, com verniz (conformal coating)",
-    "A6 - Assembly": "A6: terminais de componente, com verniz",
-    "A7 - Assembly": "A7: terminais de componente, sem verniz, até 3050 m",
-    "A8 - Assembly": "A8: terminais de componente, sem verniz, acima de 3050 m",
+    "B1 - Bare PCB": "B1: camada INTERNA",
+    "B2 - Bare PCB": "B2: externa sem revestimento, até 3050 m",
+    "B3 - Bare PCB": "B3: externa sem revestimento, > 3050 m",
+    "B4 - Bare PCB": "B4: externa com máscara de solda",
+    "B5 - Bare PCB": "B5: externa com verniz (conformal)",
+    "A6 - Assembly": "A6: terminal com verniz",
+    "A7 - Assembly": "A7: terminal sem verniz, até 3050 m",
+    "A8 - Assembly": "A8: terminal sem verniz, > 3050 m",
 }
 
 
