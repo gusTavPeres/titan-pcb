@@ -1,7 +1,7 @@
 """Interface Toga, a mesma no desktop e no celular.
 
 Celular: seletor de calculadora no topo; abaixo, campos empilhados, figura e resultado.
-PC: lista de páginas à esquerda, campos e resultado no meio, figura e explicação à direita.
+PC: lista de páginas à esquerda, campos no meio, figura, resultado e explicação à direita.
 As calculadoras vêm de `titan_pcb.forms` (as mesmas da interface Tkinter).
 """
 

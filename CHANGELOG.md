@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.8.0 (2026-12-26)
+
+Visual novo no PC (Linux, Windows e Mac). As contas são as mesmas da 1.7.
+
+- **Páginas em grupos à esquerda:** sinal, corrente e isolação, alimentação e componentes,
+  padstack e consulta.
+- **Campos no meio, figura e resultado à direita,** com o resultado principal em destaque
+  logo abaixo da figura. Em fusão, espaçamento, vias e resistor, a ordem mudou por isso.
+- **Tema escuro,** que segue o do sistema.
+- Legenda do crosstalk em inglês quando o programa está em inglês.
+
 ## 1.7.0 (2026-12-26)
 
 Revisão independente de todas as contas. **Se você usou a 1.6 ou anterior para alta
